@@ -1,0 +1,44 @@
+- name: Authentication
+  subject: "Authentication Request"
+  html: |
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>Authentication Request</title>
+    </head>
+    <body>
+        <h2>Hello</h2>
+        <p>Please use the following bearer to authenticate:</p>
+        <h3>{{.bearer}}</h3>
+        <p>If you did not request this, please ignore this email.</p>
+    </body>
+    </html>
+  text: |
+    Hello {{.name}},
+
+    Please use the following bearer to authenticate:
+
+    {{.bearer}}
+
+    If you did not request this, please ignore this email.
+
+- name: Summary
+  subject: "Summary"
+  html: |
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>Summary</title>
+    </head>
+    <body>
+        <h2>Hello {{.name}},</h2>
+        <p>Here is your summary:</p>
+        <div>{{.summary}}</div>
+    </body>
+    </html>
+  text: |
+    Hello {{.name}},
+
+    Here is your summary:
+
+    {{.summary}}

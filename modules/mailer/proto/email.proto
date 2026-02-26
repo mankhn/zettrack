@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package mailer.v1;
+
+option go_package = "github.com/mankhn/subx/modules/mailer/proto/gen;mailerv1";
+
+service MailerService {
+  rpc SendEmail (SendEmailRequest) returns (SendEmailResponse);
+}
+
+enum EmailType {
+  TO = 0;
+  CC = 1;
+  BCC = 2;
+}
+
+message EmailAddress {
+  string name = 1;
+  string email = 2;
+  EmailType type = 3;
+}
+
+message SendEmailRequest {
+  repeated EmailAddress emails = 1;
+  string template = 2;
+  map<string, string> data = 3;
+}
+
+message SendEmailResponse {
+  bool success = 1;
+}

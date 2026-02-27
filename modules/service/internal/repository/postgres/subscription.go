@@ -31,12 +31,12 @@ func New(ctx context.Context, cfg Config) (*SubscriptionRepoPostgres, error) {
 }
 
 func (r *SubscriptionRepoPostgres) Create(ctx context.Context, s repository.Subscription) (*repository.Subscription, error) {
-	const q = `INSERT INTO subscriptions(email, prompt, frequency)
-		VALUES ($1, $2, $3)
-		RETURNING id, email, prompt, frequency;`
+	const q = `INSERT INTO subscriptions(email, prompt, frequency, timezone)
+		VALUES (LOWER($1), $2, $3, $4)
+		RETURNING id, email, prompt, frequency, timezone, next_run_at, last_run_at;`
 
 	var out repository.Subscription
-	err := r.db.QueryRow(ctx, q, s.Email, s.Prompt, s.Frequency).Scan(&out.ID, &out.Email, &out.Prompt, &out.Frequency)
+	err := r.db.QueryRow(ctx, q, s.Email, s.Prompt, s.Frequency, s.TimeZone).Scan(&out.ID, &out.Email, &out.Prompt, &out.Frequency, &out.TimeZone, &out.NextRunAt, &out.LastRunAt)
 	if err != nil {
 		return nil, err
 	}
@@ -44,10 +44,10 @@ func (r *SubscriptionRepoPostgres) Create(ctx context.Context, s repository.Subs
 	return &out, nil
 }
 
-func (r *SubscriptionRepoPostgres) GetAll(ctx context.Context) ([]repository.Subscription, error) {
-	const q = `SELECT id, email, prompt, frequency FROM subscriptions;`
+func (r *SubscriptionRepoPostgres) GetAllByEmail(ctx context.Context, email string) ([]repository.Subscription, error) {
+	const q = `SELECT id, email, prompt, frequency, timezone, next_run_at, last_run_at FROM subscriptions WHERE email = LOWER($1);`
 
-	rows, err := r.db.Query(ctx, q)
+	rows, err := r.db.Query(ctx, q, email)
 	if err != nil {
 		return nil, err
 	}
@@ -56,7 +56,7 @@ func (r *SubscriptionRepoPostgres) GetAll(ctx context.Context) ([]repository.Sub
 	var subscriptions []repository.Subscription
 	for rows.Next() {
 		var s repository.Subscription
-		if err := rows.Scan(&s.ID, &s.Email, &s.Prompt, &s.Frequency); err != nil {
+		if err := rows.Scan(&s.ID, &s.Email, &s.Prompt, &s.Frequency, &s.TimeZone, &s.NextRunAt, &s.LastRunAt); err != nil {
 			return nil, err
 		}
 		subscriptions = append(subscriptions, s)
@@ -71,12 +71,12 @@ func (r *SubscriptionRepoPostgres) GetAll(ctx context.Context) ([]repository.Sub
 
 func (r *SubscriptionRepoPostgres) Update(ctx context.Context, s repository.Subscription) (*repository.Subscription, error) {
 	const q = `UPDATE subscriptions 
-		SET email = $2, prompt = $3, frequency = $4
-		WHERE id = $1
-		RETURNING id, email, prompt, frequency;`
+		SET prompt = $3, frequency = $4, timezone = $5 
+		WHERE id = $1 AND email = LOWER($2)
+		RETURNING id, email, prompt, frequency, timezone, next_run_at, last_run_at;`
 
 	var out repository.Subscription
-	err := r.db.QueryRow(ctx, q, s.ID, s.Email, s.Prompt, s.Frequency).Scan(&out.ID, &out.Email, &out.Prompt, &out.Frequency)
+	err := r.db.QueryRow(ctx, q, s.ID, s.Email, s.Prompt, s.Frequency, s.TimeZone).Scan(&out.ID, &out.Email, &out.Prompt, &out.Frequency, &out.TimeZone, &out.NextRunAt, &out.LastRunAt)
 	if err != nil {
 		return nil, err
 	}
@@ -84,10 +84,10 @@ func (r *SubscriptionRepoPostgres) Update(ctx context.Context, s repository.Subs
 	return &out, nil
 }
 
-func (r *SubscriptionRepoPostgres) Delete(ctx context.Context, id string) error {
-	const q = `DELETE FROM subscriptions WHERE id = $1;`
+func (r *SubscriptionRepoPostgres) Delete(ctx context.Context, id string, email string) error {
+	const q = `DELETE FROM subscriptions WHERE id = $1 AND email = LOWER($2);`
 
-	result, err := r.db.Exec(ctx, q, id)
+	result, err := r.db.Exec(ctx, q, id, email)
 	if err != nil {
 		return err
 	}

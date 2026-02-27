@@ -40,6 +40,9 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	mux.HandleFunc("GET /status", handlers.HealthCheckHandler)
 	mux.HandleFunc("POST /auth/request", handlers.CreateSendAuthHandler(ctx, &cfg, mailClient))
 	mux.Handle("POST /subscriptions", authMiddleware(handlers.CreateAddSubscriptionHandler(ctx, repoSubscription)))
+	mux.Handle("GET /subscriptions", authMiddleware(handlers.CreateGetAllSubscriptionHandler(ctx, repoSubscription)))
+	mux.Handle("PUT /subscriptions/{id}", authMiddleware(handlers.CreateUpdateSubscriptionHandler(ctx, repoSubscription)))
+	mux.Handle("DELETE /subscriptions/{id}", authMiddleware(handlers.CreateDeleteSubscriptionHandler(ctx, repoSubscription)))
 
 	server := &http.Server{
 		Addr:    cfg.AppHost,

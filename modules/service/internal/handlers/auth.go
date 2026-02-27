@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"net/mail"
+	"strings"
 
 	"time"
 
@@ -23,17 +24,21 @@ func CreateSendAuthHandler(ctx context.Context, config *config.Config, mailclien
 		var req SendAuthRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			http.Error(w, "Invalid JSON", http.StatusBadRequest)
+			log.Println(err)
 			return
 		}
 
-		if _, err := mail.ParseAddress(req.Email); err != nil {
+		email := strings.ToLower(req.Email)
+
+		if _, err := mail.ParseAddress(email); err != nil {
 			http.Error(w, "Invalid Email", http.StatusBadRequest)
+			log.Println(err)
 			return
 		}
 
 		// Generate Token
 		token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-			"sub": req.Email,
+			"sub": email,
 			"exp": time.Now().Add(24 * time.Hour).Unix(),
 		})
 
@@ -45,9 +50,16 @@ func CreateSendAuthHandler(ctx context.Context, config *config.Config, mailclien
 			return
 		}
 
-		mailclient.SendEmail(ctx, "Authentication", map[string]string{
+		_, err = mailclient.SendEmail(ctx, "Authentication", map[string]string{
 			"bearer": bearer,
+		}, mailer.EmailAddress{
+			Email: email,
 		})
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			log.Println(err)
+			return
+		}
 
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte("No Problem"))

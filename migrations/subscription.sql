@@ -3,12 +3,11 @@ CREATE TABLE IF NOT EXISTS subscriptions (
     id SERIAL PRIMARY KEY,
     email VARCHAR(255) NOT NULL,
     prompt TEXT NOT NULL,
-    frequency VARCHAR(7) UNIQUE NOT NULL,
-    timezone VARCHAR(50) DEFAULT 'UTC',
-    next_run_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    last_run_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    frequency VARCHAR(7) NOT NULL,
+    timezone VARCHAR(50),
+    next_run_at TIMESTAMP,
+    last_run_at TIMESTAMP
 );
 
-
 -- Create index on email (lowercase)
-CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON subscriptions(LOWER(email));
+CREATE INDEX IF NOT EXISTS idx_users_email ON subscriptions(LOWER(email));

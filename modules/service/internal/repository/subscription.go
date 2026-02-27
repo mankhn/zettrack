@@ -20,13 +20,13 @@ type Subscription struct {
 	Prompt    string
 	TimeZone  string
 	Frequency Frequency
-	NextRunAt time.Time
-	LastRunAt time.Time
+	NextRunAt *time.Time
+	LastRunAt *time.Time
 }
 
 type RepoSubscription interface {
 	Create(ctx context.Context, s Subscription) (*Subscription, error)
-	GetAll(ctx context.Context) ([]Subscription, error)
+	GetAllByEmail(ctx context.Context, email string) ([]Subscription, error)
 	Update(ctx context.Context, s Subscription) (*Subscription, error)
-	Delete(ctx context.Context, id string) error
+	Delete(ctx context.Context, id string, email string) error
 }

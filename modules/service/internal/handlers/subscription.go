@@ -117,6 +117,10 @@ func CreateUpdateSubscriptionHandler(ctx context.Context, repo repository.RepoSu
 			Frequency: req.Frequency,
 		})
 		if err != nil {
+			if errors.Is(err, repository.ErrForbidden) {
+				http.Error(w, "forbidden", http.StatusForbidden)
+				return
+			}
 			http.Error(w, "failed to update subscription", http.StatusInternalServerError)
 			log.Println(err)
 			return
@@ -138,6 +142,10 @@ func CreateDeleteSubscriptionHandler(ctx context.Context, repo repository.RepoSu
 		email := middleware.UserEmailFromContext(r.Context())
 
 		if err := repo.Delete(r.Context(), id, email); err != nil {
+			if errors.Is(err, repository.ErrForbidden) {
+				http.Error(w, "forbidden", http.StatusForbidden)
+				return
+			}
 			http.Error(w, "failed to delete subscription", http.StatusInternalServerError)
 			log.Println(err)
 			return

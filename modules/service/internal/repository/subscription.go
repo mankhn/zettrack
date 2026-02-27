@@ -2,8 +2,11 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"time"
 )
+
+var ErrForbidden = errors.New("forbidden: not the owner of this subscription")
 
 type Frequency string
 

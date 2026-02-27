@@ -2,10 +2,11 @@ package postgres
 
 import (
 	"context"
+	"errors"
 
-	"github.com/mankhn/subx/modules/service/internal/repository"
-
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mankhn/subx/modules/service/internal/repository"
 )
 
 type Config struct {
@@ -78,6 +79,9 @@ func (r *SubscriptionRepoPostgres) Update(ctx context.Context, s repository.Subs
 	var out repository.Subscription
 	err := r.db.QueryRow(ctx, q, s.ID, s.Email, s.Prompt, s.Frequency, s.TimeZone).Scan(&out.ID, &out.Email, &out.Prompt, &out.Frequency, &out.TimeZone, &out.NextRunAt, &out.LastRunAt)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, repository.ErrForbidden
+		}
 		return nil, err
 	}
 
@@ -93,7 +97,7 @@ func (r *SubscriptionRepoPostgres) Delete(ctx context.Context, id string, email 
 	}
 
 	if result.RowsAffected() == 0 {
-		return err
+		return repository.ErrForbidden
 	}
 
 	return nil

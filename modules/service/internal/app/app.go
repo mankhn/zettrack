@@ -9,50 +9,41 @@ import (
 	"github.com/mankhn/subx/modules/service/config"
 	"github.com/mankhn/subx/modules/service/internal/handlers"
 	"github.com/mankhn/subx/modules/service/internal/middleware"
-	"github.com/mankhn/subx/modules/service/internal/repository"
 	"github.com/mankhn/subx/modules/service/internal/repository/postgres"
 )
 
 type App struct {
-	Config           *config.Config
-	RepoSubscription repository.RepoSubscription
-	Server           *http.Server
+	Config *config.Config
+	Server *http.Server
 }
 
 func New(ctx context.Context, cfg config.Config) (*App, error) {
-	repoSubscription, err := postgres.New(ctx, postgres.Config{
-		Url: cfg.PostgresUrl,
-	})
+	repo, err := postgres.New(ctx, postgres.Config{Url: cfg.PostgresUrl})
 	if err != nil {
 		return nil, err
 	}
 
 	mailClient, err := mailer.NewClient(cfg.MailServerUrl)
 	if err != nil {
-		fmt.Printf("%v\n", err)
 		return nil, err
 	}
 
 	authMiddleware := middleware.RequireAuth(cfg.AppJwtSecret)
 
 	mux := http.NewServeMux()
-	// Public routes
 	mux.HandleFunc("GET /status", handlers.HealthCheckHandler)
 	mux.HandleFunc("POST /auth/request", handlers.CreateSendAuthHandler(ctx, &cfg, mailClient))
-	mux.Handle("POST /subscriptions", authMiddleware(handlers.CreateAddSubscriptionHandler(ctx, repoSubscription)))
-	mux.Handle("GET /subscriptions", authMiddleware(handlers.CreateGetAllSubscriptionHandler(ctx, repoSubscription)))
-	mux.Handle("PUT /subscriptions/{id}", authMiddleware(handlers.CreateUpdateSubscriptionHandler(ctx, repoSubscription)))
-	mux.Handle("DELETE /subscriptions/{id}", authMiddleware(handlers.CreateDeleteSubscriptionHandler(ctx, repoSubscription)))
-
-	server := &http.Server{
-		Addr:    cfg.AppHost,
-		Handler: mux,
-	}
+	mux.Handle("POST /subscriptions", authMiddleware(handlers.CreateAddSubscriptionHandler(ctx, repo)))
+	mux.Handle("GET /subscriptions", authMiddleware(handlers.CreateGetAllSubscriptionHandler(ctx, repo)))
+	mux.Handle("PUT /subscriptions/{id}", authMiddleware(handlers.CreateUpdateSubscriptionHandler(ctx, repo)))
+	mux.Handle("DELETE /subscriptions/{id}", authMiddleware(handlers.CreateDeleteSubscriptionHandler(ctx, repo)))
 
 	return &App{
-		Config:           &cfg,
-		RepoSubscription: repoSubscription,
-		Server:           server,
+		Config: &cfg,
+		Server: &http.Server{
+			Addr:    cfg.AppHost,
+			Handler: mux,
+		},
 	}, nil
 }
 

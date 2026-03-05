@@ -13,13 +13,31 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	mailer "github.com/mankhn/subx/modules/mailer/client"
 	"github.com/mankhn/subx/modules/service/config"
+	"github.com/mankhn/subx/modules/service/internal/middleware"
 )
+
+const bearerExipreDuration = 24 * time.Hour
 
 type SendAuthRequest struct {
 	Email string `json:"email"`
 }
 
-func CreateSendAuthHandler(ctx context.Context, config *config.Config, mailclient *mailer.Client) http.HandlerFunc {
+func generateBearer(cfg *config.Config, email string) (string, error) {
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+		"sub": email,
+		"exp": time.Now().Add(bearerExipreDuration).Unix(),
+	})
+
+	var bearer string
+	var err error
+	if bearer, err = token.SignedString([]byte(cfg.AppJwtSecret)); err != nil {
+		return "", err
+	}
+
+	return bearer, nil
+}
+
+func CreateSendAuthHandler(ctx context.Context, cfg *config.Config, mailclient *mailer.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req SendAuthRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -36,32 +54,41 @@ func CreateSendAuthHandler(ctx context.Context, config *config.Config, mailclien
 			return
 		}
 
-		// Generate Token
-		token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-			"sub": email,
-			"exp": time.Now().Add(24 * time.Hour).Unix(),
-		})
-
-		var bearer string
-		var err error
-		if bearer, err = token.SignedString([]byte(config.AppJwtSecret)); err != nil {
+		bearer, bearerErr := generateBearer(cfg, email)
+		if bearerErr != nil {
 			http.Error(w, "Oops... Something went wrong (AE003)", http.StatusInternalServerError)
-			log.Println(err)
+			log.Println(bearerErr)
 			return
 		}
 
-		_, err = mailclient.SendEmail(ctx, "Authentication", map[string]string{
-			"bearer": bearer,
-		}, mailer.EmailAddress{
-			Email: email,
-		})
-		if err != nil {
+		variables := map[string]string{"bearer": bearer}
+		addresses := mailer.EmailAddress{Email: email}
+		if _, err := mailclient.SendEmail(ctx, "Authentication", variables, addresses); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			log.Println(err)
 			return
 		}
 
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte("No Problem"))
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{
+			"status": "Sent",
+		})
+	}
+}
+
+func CreateRefreshAuthHandler(ctx context.Context, cfg *config.Config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		email := middleware.UserEmailFromContext(r.Context())
+
+		bearer, err := generateBearer(cfg, email)
+		if err != nil {
+			http.Error(w, "Oops... Something went wrong (AE003)", http.StatusInternalServerError)
+			log.Println(err)
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{
+			"bearer": bearer,
+		})
 	}
 }

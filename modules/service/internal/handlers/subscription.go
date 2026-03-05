@@ -65,7 +65,6 @@ func CreateAddSubscriptionHandler(ctx context.Context, repo repository.RepoSubsc
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusCreated)
 		json.NewEncoder(w).Encode(sub)
 	}
 }
@@ -151,6 +150,6 @@ func CreateDeleteSubscriptionHandler(ctx context.Context, repo repository.RepoSu
 			return
 		}
 
-		w.WriteHeader(http.StatusNoContent)
+		w.WriteHeader(http.StatusOK)
 	}
 }

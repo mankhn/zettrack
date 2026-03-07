@@ -16,7 +16,7 @@ import (
 func main() {
 	cfg := config.Load()
 
-	service := grpcservice.NewMailerGRPCService(cfg)
+	service := grpcservice.NewGRPCServer(cfg)
 
 	lis, err := net.Listen("tcp", fmt.Sprintf(":%d", cfg.Port))
 	if err != nil {

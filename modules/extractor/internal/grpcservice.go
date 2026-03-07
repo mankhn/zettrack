@@ -2,33 +2,48 @@ package extractor
 
 import (
 	"context"
+	"fmt"
+	"log"
 	"strings"
+	"time"
 
-	"golang.org/x/net/html"
 	"github.com/PuerkitoBio/goquery"
 	"github.com/chromedp/chromedp"
+	"github.com/mankhn/subx/modules/extractor/config"
 	pb "github.com/mankhn/subx/modules/extractor/proto/gen"
+	"golang.org/x/net/html"
 )
 
 type GRPCServer struct {
 	pb.UnimplementedExtractorServiceServer
 }
 
-func (s *GRPCServer) Extract(ctx context.Context, request *pb.ExtractRequest) (*pb.ExtractResponse, error) {
-	var html string
+func NewGRPCServer(cfg *config.Config) *GRPCServer {
+	return &GRPCServer{}
+}
 
-	err := chromedp.Run(ctx,
+func (s *GRPCServer) Extract(ctx context.Context, request *pb.ExtractRequest) (*pb.ExtractResponse, error) {
+	var htmlContent string
+
+	// Create a chromedp browser context (the gRPC ctx is not a chromedp context)
+	chromeCtx, cancel := chromedp.NewContext(ctx)
+	defer cancel()
+
+	err := chromedp.Run(chromeCtx,
 		chromedp.Navigate(request.Url),
 		chromedp.WaitReady("body"),
-		chromedp.OuterHTML("html", &html),
+		chromedp.Sleep(5*time.Second),
+		chromedp.OuterHTML("html", &htmlContent),
 	)
 	if err != nil {
-		return nil, err
+		log.Printf("Extract error: failed to extract HTML: %v", err)
+		return nil, fmt.Errorf("failed to extract HTML: %w", err)
 	}
 
-	cleaned, err := cleanupHTML(html)
+	cleaned, err := cleanupHTML(htmlContent)
 	if err != nil {
-		return nil, err
+		log.Printf("Extract error: failed to clean HTML: %v", err)
+		return nil, fmt.Errorf("failed to clean HTML: %w", err)
 	}
 
 	return &pb.ExtractResponse{
@@ -64,6 +79,7 @@ func cleanupHTML(raw string) (string, error) {
 	}, ",")).Remove()
 
 	// Remove likely ad / popup / tracking blocks
+	var toRemove []*goquery.Selection
 	doc.Find("*").Each(func(i int, s *goquery.Selection) {
 		if len(s.Nodes) == 0 {
 			return
@@ -84,11 +100,14 @@ func cleanupHTML(raw string) (string, error) {
 
 		for _, w := range adWords {
 			if containsWord(text, w) {
-				s.Remove()
+				toRemove = append(toRemove, s)
 				return
 			}
 		}
 	})
+	for _, s := range toRemove {
+		s.Remove()
+	}
 
 	// Remove unnecessary attributes
 	doc.Find("*").Each(func(i int, s *goquery.Selection) {

@@ -7,7 +7,7 @@ import (
 )
 
 type Config struct {
-	AppPort string `envconfig:"APP_PORT" default:"50051"`
+	Port int `envconfig:"PORT" default:"50052"`
 }
 
 func Load() *Config {

@@ -136,27 +136,21 @@ func cleanupHTML(raw string) (string, error) {
 		}
 	})
 
-	// Remove unnecessary attributes
+	// Remove ALL attributes — we only care about text content
 	doc.Find("*").Each(func(i int, s *goquery.Selection) {
 		if len(s.Nodes) == 0 {
 			return
 		}
-
-		node := s.Nodes[0]
-		var kept []html.Attribute
-
-		for _, attr := range node.Attr {
-			key := strings.ToLower(attr.Key)
-
-			// Keep only useful semantic attrs
-			switch key {
-			case "href", "src", "alt", "title":
-				kept = append(kept, attr)
-			}
-		}
-
-		node.Attr = kept
+		s.Nodes[0].Attr = nil
 	})
+
+	// Unwrap meaningless wrapper tags — keep their children, drop the tag
+	wrapperTags := []string{"div", "span", "a", "ul", "ol", "li", "section", "i", "b", "strong", "em"}
+	for _, tag := range wrapperTags {
+		doc.Find(tag).Each(func(i int, s *goquery.Selection) {
+			s.ReplaceWithSelection(s.Contents())
+		})
+	}
 
 	// If a main content area exists, use only that
 	if main := doc.Find("main, article, [role='main']"); main.Length() > 0 {

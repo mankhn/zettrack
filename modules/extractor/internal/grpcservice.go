@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"regexp"
 	"strings"
 	"time"
 
@@ -59,6 +60,8 @@ func cleanupHTML(raw string) (string, error) {
 
 	// Remove obviously useless / noisy nodes
 	doc.Find(strings.Join([]string{
+		"head",
+		"header",
 		"script",
 		"style",
 		"noscript",
@@ -73,10 +76,24 @@ func cleanupHTML(raw string) (string, error) {
 		"footer",
 		"nav",
 		"aside",
-		"link[rel='preload']",
-		"link[rel='prefetch']",
-		"meta[http-equiv='refresh']",
+		"link",
+		"meta",
+		"img",
+		"picture",
+		"video",
+		"audio",
+		"source",
+		"object",
+		"embed",
+		"br",
 	}, ",")).Remove()
+
+	// Remove HTML comments
+	doc.Find("*").Contents().Each(func(i int, s *goquery.Selection) {
+		if len(s.Nodes) > 0 && s.Nodes[0].Type == html.CommentNode {
+			s.Remove()
+		}
+	})
 
 	// Remove likely ad / popup / tracking blocks
 	var toRemove []*goquery.Selection
@@ -112,9 +129,9 @@ func cleanupHTML(raw string) (string, error) {
 	// Remove hidden elements
 	doc.Find("[hidden], [aria-hidden='true'], [style*='display:none'], [style*='display: none']").Remove()
 
-	// Remove empty elements (no text, no children)
-	doc.Find("div, span, section, article, p, ul, ol, li, dl, dt, dd, table, tr, td, th").Each(func(i int, s *goquery.Selection) {
-		if strings.TrimSpace(s.Text()) == "" && s.Children().Length() == 0 {
+	// Remove all empty elements (no text content)
+	doc.Find("*").Each(func(i int, s *goquery.Selection) {
+		if strings.TrimSpace(s.Text()) == "" {
 			s.Remove()
 		}
 	})
@@ -141,12 +158,29 @@ func cleanupHTML(raw string) (string, error) {
 		node.Attr = kept
 	})
 
+	// If a main content area exists, use only that
+	if main := doc.Find("main, article, [role='main']"); main.Length() > 0 {
+		html, err := main.First().Html()
+		if err != nil {
+			return "", err
+		}
+		return collapseWhitespace(html), nil
+	}
+
 	cleaned, err := doc.Html()
 	if err != nil {
 		return "", err
 	}
 
-	return cleaned, nil
+	return collapseWhitespace(cleaned), nil
+}
+
+var reWhitespace = regexp.MustCompile(`[\s\n\r\t]+`)
+
+func collapseWhitespace(s string) string {
+	s = reWhitespace.ReplaceAllString(s, " ")
+	s = strings.ReplaceAll(s, "> <", "><")
+	return strings.TrimSpace(s)
 }
 
 func containsWord(s, word string) bool {

@@ -1,4 +1,4 @@
-package mailer
+package mailerserver
 
 import (
 	"bytes"

@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package extractor.v1;
+
+option go_package = "github.com/mankhn/subx/modules/extractor/proto/gen;extractorv1";
+
+service ExtractorService {
+  rpc Extract (ExtractRequest) returns (ExtractResponse);
+}
+
+message ExtractRequest {
+  string url = 1;
+}
+
+message ExtractResponse {
+  string html = 1;
+  string text = 2;
+}

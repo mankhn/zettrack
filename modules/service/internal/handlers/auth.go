@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
-	mailer "github.com/mankhn/subx/modules/mailer/client"
+	mailer "github.com/mankhn/subx/modules/mailer/proto/gen"
 	"github.com/mankhn/subx/modules/service/config"
 	"github.com/mankhn/subx/modules/service/internal/middleware"
 )
@@ -37,7 +37,7 @@ func generateBearer(cfg *config.Config, email string) (string, error) {
 	return bearer, nil
 }
 
-func CreateSendAuthHandler(ctx context.Context, cfg *config.Config, mailclient *mailer.Client) http.HandlerFunc {
+func CreateSendAuthHandler(ctx context.Context, cfg *config.Config, mailclient *mailer.MailerServiceClient) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req SendAuthRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -61,9 +61,12 @@ func CreateSendAuthHandler(ctx context.Context, cfg *config.Config, mailclient *
 			return
 		}
 
-		variables := map[string]string{"bearer": bearer}
-		addresses := mailer.EmailAddress{Email: email}
-		if _, err := mailclient.SendEmail(ctx, "Authentication", variables, addresses); err != nil {
+		sendEmailReq := &mailer.SendEmailRequest{
+			Template: "Authentication",
+			Data:     map[string]string{"bearer": bearer},
+			Emails:   []*mailer.EmailAddress{{Email: email}},
+		}
+		if _, err := (*mailclient).SendEmail(ctx, sendEmailReq); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			log.Println(err)
 			return

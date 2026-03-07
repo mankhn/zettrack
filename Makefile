@@ -9,12 +9,13 @@ run:
 test:
 	cd modules/service && go test ./...
 
-genproto-mailer:
-	protoc --proto_path=modules/mailer/proto \
-		--go_out=modules/mailer/proto/gen --go_opt=paths=source_relative \
-		--go-grpc_out=modules/mailer/proto/gen --go-grpc_opt=paths=source_relative \
-		email.proto
-
+genproto:
+	@for dir in modules/*/proto; do \
+		protoc --proto_path=$$dir \
+			--go_out=$$dir/gen --go_opt=paths=source_relative \
+			--go-grpc_out=$$dir/gen --go-grpc_opt=paths=source_relative \
+			$$dir/*.proto; \
+	done
 
 up:
 	docker-compose up -d

@@ -14,5 +14,4 @@ message ExtractRequest {
 
 message ExtractResponse {
   string html = 1;
-  string text = 2;
 }

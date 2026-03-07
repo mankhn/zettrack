@@ -109,6 +109,16 @@ func cleanupHTML(raw string) (string, error) {
 		s.Remove()
 	}
 
+	// Remove hidden elements
+	doc.Find("[hidden], [aria-hidden='true'], [style*='display:none'], [style*='display: none']").Remove()
+
+	// Remove empty elements (no text, no children)
+	doc.Find("div, span, section, article, p, ul, ol, li, dl, dt, dd, table, tr, td, th").Each(func(i int, s *goquery.Selection) {
+		if strings.TrimSpace(s.Text()) == "" && s.Children().Length() == 0 {
+			s.Remove()
+		}
+	})
+
 	// Remove unnecessary attributes
 	doc.Find("*").Each(func(i int, s *goquery.Selection) {
 		if len(s.Nodes) == 0 {

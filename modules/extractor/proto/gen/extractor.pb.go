@@ -68,7 +68,6 @@ func (x *ExtractRequest) GetUrl() string {
 type ExtractResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Html          string                 `protobuf:"bytes,1,opt,name=html,proto3" json:"html,omitempty"`
-	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -110,23 +109,15 @@ func (x *ExtractResponse) GetHtml() string {
 	return ""
 }
 
-func (x *ExtractResponse) GetText() string {
-	if x != nil {
-		return x.Text
-	}
-	return ""
-}
-
 var File_extractor_proto protoreflect.FileDescriptor
 
 const file_extractor_proto_rawDesc = "" +
 	"\n" +
 	"\x0fextractor.proto\x12\fextractor.v1\"\"\n" +
 	"\x0eExtractRequest\x12\x10\n" +
-	"\x03url\x18\x01 \x01(\tR\x03url\"9\n" +
+	"\x03url\x18\x01 \x01(\tR\x03url\"%\n" +
 	"\x0fExtractResponse\x12\x12\n" +
-	"\x04html\x18\x01 \x01(\tR\x04html\x12\x12\n" +
-	"\x04text\x18\x02 \x01(\tR\x04text2Z\n" +
+	"\x04html\x18\x01 \x01(\tR\x04html2Z\n" +
 	"\x10ExtractorService\x12F\n" +
 	"\aExtract\x12\x1c.extractor.v1.ExtractRequest\x1a\x1d.extractor.v1.ExtractResponseB@Z>github.com/mankhn/subx/modules/extractor/proto/gen;extractorv1b\x06proto3"
 

@@ -119,7 +119,7 @@ const file_extractor_proto_rawDesc = "" +
 	"\x0fExtractResponse\x12\x12\n" +
 	"\x04html\x18\x01 \x01(\tR\x04html2Z\n" +
 	"\x10ExtractorService\x12F\n" +
-	"\aExtract\x12\x1c.extractor.v1.ExtractRequest\x1a\x1d.extractor.v1.ExtractResponseB@Z>github.com/mankhn/subx/modules/extractor/proto/gen;extractorv1b\x06proto3"
+	"\aExtract\x12\x1c.extractor.v1.ExtractRequest\x1a\x1d.extractor.v1.ExtractResponseBDZBgithub.com/mankhn/zettrack/modules/extractor/proto/gen;extractorv1b\x06proto3"
 
 var (
 	file_extractor_proto_rawDescOnce sync.Once

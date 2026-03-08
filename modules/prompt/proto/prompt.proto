@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package prompt.v1;
 
-option go_package = "github.com/mankhn/subx/modules/prompt/proto/gen;promptv1";
+option go_package = "github.com/mankhn/zettrack/modules/prompt/proto/gen;promptv1";
 
 service PromptService {
   rpc Process (ProcessRequest) returns (ProcessResponse);

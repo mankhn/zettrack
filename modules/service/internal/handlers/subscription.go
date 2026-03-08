@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mankhn/subx/modules/service/internal/middleware"
-	"github.com/mankhn/subx/modules/service/internal/repository"
+	"github.com/mankhn/zettrack/modules/service/internal/middleware"
+	"github.com/mankhn/zettrack/modules/service/internal/repository"
 )
 
 func validatePayload(payload repository.Subscription) error {

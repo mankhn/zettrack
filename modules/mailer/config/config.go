@@ -18,7 +18,7 @@ func Load() *Config {
 	_ = godotenv.Load()
 
 	var cfg Config
-	if err := envconfig.Process("SUBX_MAILER", &cfg); err != nil {
+	if err := envconfig.Process("ZETTRACK_MAILER", &cfg); err != nil {
 		log.Fatalf("Failed to process env var: %v", err)
 	}
 

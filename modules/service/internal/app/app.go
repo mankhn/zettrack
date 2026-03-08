@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"net/http"
 
-	mailerv1 "github.com/mankhn/subx/modules/mailer/proto/gen"
+	mailerv1 "github.com/mankhn/zettrack/modules/mailer/proto/gen"
 
-	"github.com/mankhn/subx/modules/service/config"
-	"github.com/mankhn/subx/modules/service/internal/handlers"
-	"github.com/mankhn/subx/modules/service/internal/middleware"
-	"github.com/mankhn/subx/modules/service/internal/repository/postgres"
+	"github.com/mankhn/zettrack/modules/service/config"
+	"github.com/mankhn/zettrack/modules/service/internal/handlers"
+	"github.com/mankhn/zettrack/modules/service/internal/middleware"
+	"github.com/mankhn/zettrack/modules/service/internal/repository/postgres"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )

@@ -8,9 +8,9 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 
-	config "github.com/mankhn/subx/modules/extractor/config"
-	grpcservice "github.com/mankhn/subx/modules/extractor/internal"
-	pb "github.com/mankhn/subx/modules/extractor/proto/gen"
+	config "github.com/mankhn/zettrack/modules/extractor/config"
+	grpcservice "github.com/mankhn/zettrack/modules/extractor/internal"
+	pb "github.com/mankhn/zettrack/modules/extractor/proto/gen"
 )
 
 func main() {

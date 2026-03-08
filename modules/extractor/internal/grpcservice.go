@@ -10,8 +10,8 @@ import (
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/chromedp/chromedp"
-	"github.com/mankhn/subx/modules/extractor/config"
-	pb "github.com/mankhn/subx/modules/extractor/proto/gen"
+	"github.com/mankhn/zettrack/modules/extractor/config"
+	pb "github.com/mankhn/zettrack/modules/extractor/proto/gen"
 	"golang.org/x/net/html"
 )
 

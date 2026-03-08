@@ -1,9 +1,9 @@
 package config
 
 import (
-"log"
+	"log"
 
-"github.com/kelseyhightower/envconfig"
+	"github.com/kelseyhightower/envconfig"
 )
 
 type Config struct {
@@ -13,7 +13,7 @@ type Config struct {
 
 func Load() *Config {
 	var cfg Config
-	if err := envconfig.Process("SUBX_PROMPT", &cfg); err != nil {
+	if err := envconfig.Process("ZETTRACK_PROMPT", &cfg); err != nil {
 		log.Fatalf("Failed to process env var: %v", err)
 	}
 

@@ -11,9 +11,9 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
-	mailer "github.com/mankhn/subx/modules/mailer/proto/gen"
-	"github.com/mankhn/subx/modules/service/config"
-	"github.com/mankhn/subx/modules/service/internal/middleware"
+	mailer "github.com/mankhn/zettrack/modules/mailer/proto/gen"
+	"github.com/mankhn/zettrack/modules/service/config"
+	"github.com/mankhn/zettrack/modules/service/internal/middleware"
 )
 
 const bearerExipreDuration = 24 * time.Hour

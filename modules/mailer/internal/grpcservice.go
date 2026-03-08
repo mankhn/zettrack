@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/mankhn/subx/modules/mailer/config"
-	mailservice "github.com/mankhn/subx/modules/mailer/pkg/mailservice"
-	pb "github.com/mankhn/subx/modules/mailer/proto/gen"
+	"github.com/mankhn/zettrack/modules/mailer/config"
+	mailservice "github.com/mankhn/zettrack/modules/mailer/pkg/mailservice"
+	pb "github.com/mankhn/zettrack/modules/mailer/proto/gen"
 )
 
 type GRPCServer struct {

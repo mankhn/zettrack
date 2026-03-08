@@ -1,16 +1,16 @@
 package main
 
 import (
-"fmt"
-"log"
-"net"
+	"fmt"
+	"log"
+	"net"
 
-"google.golang.org/grpc"
-"google.golang.org/grpc/reflection"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/reflection"
 
-config "github.com/mankhn/subx/modules/prompt/config"
-grpcservice "github.com/mankhn/subx/modules/prompt/internal"
-pb "github.com/mankhn/subx/modules/prompt/proto/gen"
+	config "github.com/mankhn/zettrack/modules/prompt/config"
+	grpcservice "github.com/mankhn/zettrack/modules/prompt/internal"
+	pb "github.com/mankhn/zettrack/modules/prompt/proto/gen"
 )
 
 func main() {

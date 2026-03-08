@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package extractor.v1;
 
-option go_package = "github.com/mankhn/subx/modules/extractor/proto/gen;extractorv1";
+option go_package = "github.com/mankhn/zettrack/modules/extractor/proto/gen;extractorv1";
 
 service ExtractorService {
   rpc Extract (ExtractRequest) returns (ExtractResponse);

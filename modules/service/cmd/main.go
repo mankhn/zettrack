@@ -3,8 +3,8 @@ package main
 import (
 	"context"
 
-	"github.com/mankhn/subx/modules/service/config"
-	application "github.com/mankhn/subx/modules/service/internal/app"
+	"github.com/mankhn/zettrack/modules/service/config"
+	application "github.com/mankhn/zettrack/modules/service/internal/app"
 )
 
 func main() {

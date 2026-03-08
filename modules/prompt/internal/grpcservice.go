@@ -1,13 +1,13 @@
 package prompt
 
 import (
-"context"
-"fmt"
-"log"
+	"context"
+	"fmt"
+	"log"
 
-"github.com/mankhn/subx/modules/prompt/config"
-"github.com/mankhn/subx/modules/prompt/pkg/ai"
-pb "github.com/mankhn/subx/modules/prompt/proto/gen"
+	"github.com/mankhn/zettrack/modules/prompt/config"
+	"github.com/mankhn/zettrack/modules/prompt/pkg/ai"
+	pb "github.com/mankhn/zettrack/modules/prompt/proto/gen"
 )
 
 type GRPCServer struct {

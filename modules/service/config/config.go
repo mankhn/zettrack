@@ -18,7 +18,7 @@ func Load() *Config {
 	_ = godotenv.Load()
 
 	var cfg Config
-	if err := envconfig.Process("SUBX_SERVICE", &cfg); err != nil {
+	if err := envconfig.Process("ZETTRACK_SERVICE", &cfg); err != nil {
 		log.Fatalf("Failed to load config: %v\n", err)
 	}
 

@@ -130,7 +130,7 @@ const file_prompt_proto_rawDesc = "" +
 	"\x0fProcessResponse\x12\x16\n" +
 	"\x06result\x18\x01 \x01(\tR\x06result2Q\n" +
 	"\rPromptService\x12@\n" +
-	"\aProcess\x12\x19.prompt.v1.ProcessRequest\x1a\x1a.prompt.v1.ProcessResponseB:Z8github.com/mankhn/subx/modules/prompt/proto/gen;promptv1b\x06proto3"
+	"\aProcess\x12\x19.prompt.v1.ProcessRequest\x1a\x1a.prompt.v1.ProcessResponseB>Z<github.com/mankhn/zettrack/modules/prompt/proto/gen;promptv1b\x06proto3"
 
 var (
 	file_prompt_proto_rawDescOnce sync.Once

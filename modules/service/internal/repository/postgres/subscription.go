@@ -6,7 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/mankhn/subx/modules/service/internal/repository"
+	"github.com/mankhn/zettrack/modules/service/internal/repository"
 )
 
 type Config struct {

@@ -257,7 +257,7 @@ const file_email_proto_rawDesc = "" +
 	"\x02CC\x10\x01\x12\a\n" +
 	"\x03BCC\x10\x022W\n" +
 	"\rMailerService\x12F\n" +
-	"\tSendEmail\x12\x1b.mailer.v1.SendEmailRequest\x1a\x1c.mailer.v1.SendEmailResponseB:Z8github.com/mankhn/subx/modules/mailer/proto/gen;mailerv1b\x06proto3"
+	"\tSendEmail\x12\x1b.mailer.v1.SendEmailRequest\x1a\x1c.mailer.v1.SendEmailResponseB>Z<github.com/mankhn/zettrack/modules/mailer/proto/gen;mailerv1b\x06proto3"
 
 var (
 	file_email_proto_rawDescOnce sync.Once

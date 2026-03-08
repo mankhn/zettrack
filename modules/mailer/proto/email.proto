@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package mailer.v1;
 
-option go_package = "github.com/mankhn/subx/modules/mailer/proto/gen;mailerv1";
+option go_package = "github.com/mankhn/zettrack/modules/mailer/proto/gen;mailerv1";
 
 service MailerService {
   rpc SendEmail (SendEmailRequest) returns (SendEmailResponse);

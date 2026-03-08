@@ -136,21 +136,37 @@ func cleanupHTML(raw string) (string, error) {
 		}
 	})
 
-	// Remove ALL attributes — we only care about text content
+	// Remove ALL attributes — keep href on anchors for context
 	doc.Find("*").Each(func(i int, s *goquery.Selection) {
 		if len(s.Nodes) == 0 {
 			return
 		}
-		s.Nodes[0].Attr = nil
+		node := s.Nodes[0]
+		if node.Data == "a" {
+			href, exists := s.Attr("href")
+			node.Attr = nil
+			if exists && href != "" && href != "#" && !strings.HasPrefix(href, "javascript:") {
+				node.Attr = []html.Attribute{{Key: "href", Val: href}}
+			}
+		} else {
+			node.Attr = nil
+		}
 	})
 
 	// Unwrap meaningless wrapper tags — keep their children, drop the tag
-	wrapperTags := []string{"div", "span", "a", "ul", "ol", "li", "section", "i", "b", "strong", "em"}
+	wrapperTags := []string{"div", "span", "ul", "ol", "li", "section", "i", "b", "strong", "em"}
 	for _, tag := range wrapperTags {
 		doc.Find(tag).Each(func(i int, s *goquery.Selection) {
 			s.ReplaceWithSelection(s.Contents())
 		})
 	}
+
+	// Unwrap anchors that have no href (already stripped above)
+	doc.Find("a").Each(func(i int, s *goquery.Selection) {
+		if _, exists := s.Attr("href"); !exists {
+			s.ReplaceWithSelection(s.Contents())
+		}
+	})
 
 	// If a main content area exists, use only that
 	if main := doc.Find("main, article, [role='main']"); main.Length() > 0 {

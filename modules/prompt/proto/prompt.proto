@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package prompt.v1;
+
+option go_package = "github.com/mankhn/subx/modules/prompt/proto/gen;promptv1";
+
+service PromptService {
+  rpc Process (ProcessRequest) returns (ProcessResponse);
+}
+
+message ProcessRequest {
+  string text = 1;
+  string promptText = 2;
+}
+
+message ProcessResponse {
+  string result = 1;
+}

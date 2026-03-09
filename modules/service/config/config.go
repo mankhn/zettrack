@@ -8,7 +8,7 @@ import (
 )
 
 type Config struct {
-	AppHost       string `envconfig:"APP_HOST" default:":3000"`
+	AppPort       string `envconfig:"PORT" default:":3000"`
 	PostgresUrl   string `envconfig:"POSTGRES_URL" required:"true"`
 	MailServerUrl string `envconfig:"MAIL_SERVER_URL" required:"true"`
 	AppJwtSecret  string `envconfig:"JWT_SECRET" required:"true"`

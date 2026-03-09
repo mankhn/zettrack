@@ -48,13 +48,13 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	return &App{
 		Config: &cfg,
 		Server: &http.Server{
-			Addr:    cfg.AppHost,
+			Addr:    cfg.AppPort,
 			Handler: mux,
 		},
 	}, nil
 }
 
 func (app *App) Start() error {
-	fmt.Printf("Starting server on %s\n", app.Config.AppHost)
+	fmt.Printf("Starting server on %s\n", app.Config.AppPort)
 	return app.Server.ListenAndServe()
 }

@@ -30,7 +30,11 @@ func (s *GRPCServer) Process(ctx context.Context, req *pb.ProcessRequest) (*pb.P
 		return nil, fmt.Errorf("failed to process prompt: %w", err)
 	}
 
+	if result == nil {
+		return &pb.ProcessResponse{}, nil
+	}
+
 	return &pb.ProcessResponse{
-		Result: result,
+		Result: *result,
 	}, nil
 }

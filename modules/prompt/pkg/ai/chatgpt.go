@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 )
 
 // ChatGPTProvider implements Provider using the OpenAI Chat Completions API.
@@ -103,7 +104,7 @@ User instruction: ` + userPrompt
 }
 
 // Process sends text and promptText to the OpenAI Chat Completions endpoint.
-func (p *ChatGPTProvider) Process(ctx context.Context, text, promptText string) (string, error) {
+func (p *ChatGPTProvider) Process(ctx context.Context, text, promptText string) (*string, error) {
 	systemPrompt := buildSystemPrompt(promptText)
 
 	body := chatRequest{
@@ -116,12 +117,12 @@ func (p *ChatGPTProvider) Process(ctx context.Context, text, promptText string) 
 
 	payload, err := json.Marshal(body)
 	if err != nil {
-		return "", fmt.Errorf("failed to marshal request: %w", err)
+		return nil, fmt.Errorf("failed to marshal request: %w", err)
 	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, p.baseURL+"/chat/completions", bytes.NewReader(payload))
 	if err != nil {
-		return "", fmt.Errorf("failed to create request: %w", err)
+		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
 
 	req.Header.Set("Content-Type", "application/json")
@@ -129,27 +130,32 @@ func (p *ChatGPTProvider) Process(ctx context.Context, text, promptText string) 
 
 	resp, err := p.httpClient.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("request failed: %w", err)
+		return nil, fmt.Errorf("request failed: %w", err)
 	}
 	defer resp.Body.Close()
 
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return "", fmt.Errorf("failed to read response: %w", err)
+		return nil, fmt.Errorf("failed to read response: %w", err)
 	}
 
 	var chatResp chatResponse
 	if err := json.Unmarshal(respBody, &chatResp); err != nil {
-		return "", fmt.Errorf("failed to unmarshal response: %w", err)
+		return nil, fmt.Errorf("failed to unmarshal response: %w", err)
 	}
 
 	if chatResp.Error != nil {
-		return "", fmt.Errorf("openai api error (%s): %s", chatResp.Error.Type, chatResp.Error.Message)
+		return nil, fmt.Errorf("openai api error (%s): %s", chatResp.Error.Type, chatResp.Error.Message)
 	}
 
 	if len(chatResp.Choices) == 0 {
-		return "", fmt.Errorf("no choices returned from openai")
+		return nil, fmt.Errorf("no choices returned from openai")
 	}
 
-	return chatResp.Choices[0].Message.Content, nil
+	content := chatResp.Choices[0].Message.Content
+	if strings.TrimSpace(content) == "NotMatch" {
+		return nil, nil
+	}
+
+	return &content, nil
 }

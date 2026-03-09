@@ -6,8 +6,8 @@ import (
 	"log"
 
 	"github.com/mankhn/zettrack/modules/mailer/config"
-	mailservice "github.com/mankhn/zettrack/modules/mailer/pkg/mailservice"
 	pb "github.com/mankhn/zettrack/modules/mailer/proto/gen"
+	mailservice "github.com/mankhn/zettrack/pkg/mailservice"
 )
 
 type GRPCServer struct {

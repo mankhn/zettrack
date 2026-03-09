@@ -10,7 +10,7 @@ import (
 	"github.com/mankhn/zettrack/modules/service/config"
 	"github.com/mankhn/zettrack/modules/service/internal/handlers"
 	"github.com/mankhn/zettrack/modules/service/internal/middleware"
-	"github.com/mankhn/zettrack/modules/service/internal/repository/postgres"
+	"github.com/mankhn/zettrack/pkg/repository/postgres"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )

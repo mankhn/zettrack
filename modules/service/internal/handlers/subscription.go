@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/mankhn/zettrack/modules/service/internal/middleware"
-	"github.com/mankhn/zettrack/modules/service/internal/repository"
+	"github.com/mankhn/zettrack/pkg/repository"
 )
 
 func validatePayload(payload repository.Subscription) error {

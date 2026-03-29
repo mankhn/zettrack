@@ -6,12 +6,31 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/mankhn/zettrack/modules/service/internal/middleware"
 	"github.com/mankhn/zettrack/pkg/repository"
 )
+
+var premiumEmails []string
+
+func init() {
+	premiumEmails = []string{
+		"manvel.labor@gmail.com",
+	}
+}
+
+func checkFrequencyPermission(email string, frequency repository.Frequency) error {
+	if frequency == repository.Hourly {
+		if !slices.Contains(premiumEmails, email) {
+			return errors.New("timezone is required")
+		}
+	}
+
+	return nil
+}
 
 func validatePayload(payload repository.Subscription) error {
 	if payload.TimeZone == "" {
@@ -51,6 +70,12 @@ func CreateAddSubscriptionHandler(ctx context.Context, repo repository.RepoSubsc
 		}
 
 		email := middleware.UserEmailFromContext(r.Context())
+
+		if err := checkFrequencyPermission(email, req.Frequency); err != nil {
+			http.Error(w, err.Error(), http.StatusForbidden)
+			log.Println(err)
+			return
+		}
 
 		sub, err := repo.Create(r.Context(), repository.Subscription{
 			Email:     email,
@@ -107,6 +132,12 @@ func CreateUpdateSubscriptionHandler(ctx context.Context, repo repository.RepoSu
 		}
 
 		email := middleware.UserEmailFromContext(r.Context())
+
+		if err := checkFrequencyPermission(email, req.Frequency); err != nil {
+			http.Error(w, err.Error(), http.StatusForbidden)
+			log.Println(err)
+			return
+		}
 
 		sub, err := repo.Update(r.Context(), repository.Subscription{
 			ID:        id,

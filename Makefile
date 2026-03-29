@@ -26,9 +26,9 @@ down:
 logs:
 	docker-compose logs -f postgres
 
-migrate:
+migrate-postgres:
 	@echo "Running migrations..."
-	@for file in migrations/*.sql; do \
+	@for file in migrations/postgres/*.sql; do \
 		echo "Applying $$file..."; \
 		docker exec -i subscription-db psql -U postgres -d subscription < $$file; \
 	done

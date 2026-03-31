@@ -8,10 +8,14 @@ import (
 )
 
 type Config struct {
-	AppPort       string `envconfig:"PORT" default:":3000"`
-	PostgresUrl   string `envconfig:"POSTGRES_URL" required:"true"`
-	MailServerUrl string `envconfig:"MAIL_SERVER_URL" required:"true"`
-	AppJwtSecret  string `envconfig:"JWT_SECRET" required:"true"`
+	AppPort             string   `envconfig:"PORT" default:":3000"`
+	PostgresUrl         string   `envconfig:"POSTGRES_URL" required:"true"`
+	MailServerUrl       string   `envconfig:"MAIL_SERVER_URL" required:"true"`
+	PromptServerUrl     string   `envconfig:"PROMPT_SERVER_URL" required:"true"`
+	ExtractorServerUrl  string   `envconfig:"EXTRACTOR_SERVER_URL" required:"true"`
+	AppJwtSecret        string   `envconfig:"JWT_SECRET" required:"true"`
+	AppJwtExpireSeconds string   `envconfig:"JWT_EXPIRE_SECONDS"`
+	PremiumEmails       []string `envconfig:"PREMIUM_EMAILS"`
 }
 
 func Load() *Config {

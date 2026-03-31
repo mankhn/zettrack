@@ -22,11 +22,19 @@ type FWBRateLimiter struct {
 	config  *Config
 }
 
+var (
+	instance *FWBRateLimiter
+	once     sync.Once
+)
+
 func NewFWBRateLimiter(config *Config) *FWBRateLimiter {
-	return &FWBRateLimiter{
-		buckets: make(map[string]*bucket),
-		config:  config,
-	}
+	once.Do(func() {
+		instance = &FWBRateLimiter{
+			buckets: make(map[string]*bucket),
+			config:  config,
+		}
+	})
+	return instance
 }
 
 func (r *FWBRateLimiter) Setup(ctx context.Context) {

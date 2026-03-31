@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"log"
@@ -10,19 +9,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mankhn/zettrack/modules/service/config"
 	"github.com/mankhn/zettrack/modules/service/internal/middleware"
 	"github.com/mankhn/zettrack/pkg/repository"
 )
 
-var premiumEmails []string
-
-func init() {
-	premiumEmails = []string{
-		"manvel.labor@gmail.com",
-	}
-}
-
-func checkFrequencyPermission(email string, frequency repository.Frequency) error {
+func checkFrequencyPermission(premiumEmails []string, email string, frequency repository.Frequency) error {
 	if frequency == repository.Hourly {
 		if !slices.Contains(premiumEmails, email) {
 			return errors.New("timezone is required")
@@ -54,7 +46,7 @@ func validatePayload(payload repository.Subscription) error {
 	return nil
 }
 
-func CreateAddSubscriptionHandler(ctx context.Context, repo repository.RepoSubscription) http.HandlerFunc {
+func CreateAddSubscriptionHandler(cfg *config.Config, repo repository.RepoSubscription) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req repository.Subscription
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -71,7 +63,7 @@ func CreateAddSubscriptionHandler(ctx context.Context, repo repository.RepoSubsc
 
 		email := middleware.UserEmailFromContext(r.Context())
 
-		if err := checkFrequencyPermission(email, req.Frequency); err != nil {
+		if err := checkFrequencyPermission(cfg.PremiumEmails, email, req.Frequency); err != nil {
 			http.Error(w, err.Error(), http.StatusForbidden)
 			log.Println(err)
 			return
@@ -94,7 +86,7 @@ func CreateAddSubscriptionHandler(ctx context.Context, repo repository.RepoSubsc
 	}
 }
 
-func CreateGetAllSubscriptionHandler(ctx context.Context, repo repository.RepoSubscription) http.HandlerFunc {
+func CreateGetAllSubscriptionHandler(cfg *config.Config, repo repository.RepoSubscription) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		email := middleware.UserEmailFromContext(r.Context())
 
@@ -110,7 +102,7 @@ func CreateGetAllSubscriptionHandler(ctx context.Context, repo repository.RepoSu
 	}
 }
 
-func CreateUpdateSubscriptionHandler(ctx context.Context, repo repository.RepoSubscription) http.HandlerFunc {
+func CreateUpdateSubscriptionHandler(cfg *config.Config, repo repository.RepoSubscription) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		if id == "" {
@@ -133,7 +125,7 @@ func CreateUpdateSubscriptionHandler(ctx context.Context, repo repository.RepoSu
 
 		email := middleware.UserEmailFromContext(r.Context())
 
-		if err := checkFrequencyPermission(email, req.Frequency); err != nil {
+		if err := checkFrequencyPermission(cfg.PremiumEmails, email, req.Frequency); err != nil {
 			http.Error(w, err.Error(), http.StatusForbidden)
 			log.Println(err)
 			return
@@ -161,7 +153,7 @@ func CreateUpdateSubscriptionHandler(ctx context.Context, repo repository.RepoSu
 	}
 }
 
-func CreateDeleteSubscriptionHandler(ctx context.Context, repo repository.RepoSubscription) http.HandlerFunc {
+func CreateDeleteSubscriptionHandler(cfg *config.Config, repo repository.RepoSubscription) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		if id == "" {

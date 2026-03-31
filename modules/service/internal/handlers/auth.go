@@ -1,11 +1,11 @@
 package handlers
 
 import (
-	"context"
 	"encoding/json"
 	"log"
 	"net/http"
 	"net/mail"
+	"strconv"
 	"strings"
 
 	"time"
@@ -16,28 +16,29 @@ import (
 	"github.com/mankhn/zettrack/modules/service/internal/middleware"
 )
 
-const bearerExipreDuration = 24 * time.Hour
-
 type SendAuthRequest struct {
 	Email string `json:"email"`
 }
 
 func generateBearer(cfg *config.Config, email string) (string, error) {
+	expireSeconds, err := strconv.Atoi(cfg.AppJwtExpireSeconds)
+	if err != nil {
+		return "", err
+	}
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"sub": email,
-		"exp": time.Now().Add(bearerExipreDuration).Unix(),
+		"exp": time.Now().Add(time.Duration(expireSeconds) * time.Second).Unix(),
 	})
 
-	var bearer string
-	var err error
-	if bearer, err = token.SignedString([]byte(cfg.AppJwtSecret)); err != nil {
+	bearer, err := token.SignedString([]byte(cfg.AppJwtSecret))
+	if err != nil {
 		return "", err
 	}
 
 	return bearer, nil
 }
 
-func CreateSendAuthHandler(ctx context.Context, cfg *config.Config, mailclient *mailer.MailerServiceClient) http.HandlerFunc {
+func CreateSendAuthHandler(cfg *config.Config, mailclient *mailer.MailerServiceClient) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req SendAuthRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -66,7 +67,7 @@ func CreateSendAuthHandler(ctx context.Context, cfg *config.Config, mailclient *
 			Data:     map[string]string{"bearer": bearer},
 			Emails:   []*mailer.EmailAddress{{Email: email}},
 		}
-		if _, err := (*mailclient).SendEmail(ctx, sendEmailReq); err != nil {
+		if _, err := (*mailclient).SendEmail(r.Context(), sendEmailReq); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			log.Println(err)
 			return
@@ -79,7 +80,7 @@ func CreateSendAuthHandler(ctx context.Context, cfg *config.Config, mailclient *
 	}
 }
 
-func CreateRefreshAuthHandler(ctx context.Context, cfg *config.Config) http.HandlerFunc {
+func CreateRefreshAuthHandler(cfg *config.Config) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		email := middleware.UserEmailFromContext(r.Context())
 

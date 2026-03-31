@@ -19,6 +19,7 @@ const (
 
 type Subscription struct {
 	ID        string
+	URL       string
 	Email     string
 	Prompt    string
 	TimeZone  string
@@ -32,4 +33,6 @@ type RepoSubscription interface {
 	GetAllByEmail(ctx context.Context, email string) ([]Subscription, error)
 	Update(ctx context.Context, s Subscription) (*Subscription, error)
 	Delete(ctx context.Context, id string, email string) error
+	GetDue(ctx context.Context) ([]Subscription, error)
+	MarkExecuted(ctx context.Context, id string) error
 }

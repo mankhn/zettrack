@@ -32,12 +32,12 @@ func New(ctx context.Context, cfg Config) (*SubscriptionRepoPostgres, error) {
 }
 
 func (r *SubscriptionRepoPostgres) Create(ctx context.Context, s repository.Subscription) (*repository.Subscription, error) {
-	const q = `INSERT INTO subscriptions(email, prompt, frequency, timezone)
-		VALUES (LOWER($1), $2, $3, $4)
-		RETURNING id, email, prompt, frequency, timezone, next_run_at, last_run_at;`
+	const q = `INSERT INTO subscriptions(email, url, prompt, frequency, timezone)
+		VALUES (LOWER($1), $2, $3, $4, $5)
+		RETURNING id, email, url, prompt, frequency, timezone, next_run_at, last_run_at;`
 
 	var out repository.Subscription
-	err := r.db.QueryRow(ctx, q, s.Email, s.Prompt, s.Frequency, s.TimeZone).Scan(&out.ID, &out.Email, &out.Prompt, &out.Frequency, &out.TimeZone, &out.NextRunAt, &out.LastRunAt)
+	err := r.db.QueryRow(ctx, q, s.Email, s.URL, s.Prompt, s.Frequency, s.TimeZone).Scan(&out.ID, &out.Email, &out.URL, &out.Prompt, &out.Frequency, &out.TimeZone, &out.NextRunAt, &out.LastRunAt)
 	if err != nil {
 		return nil, err
 	}
@@ -46,7 +46,7 @@ func (r *SubscriptionRepoPostgres) Create(ctx context.Context, s repository.Subs
 }
 
 func (r *SubscriptionRepoPostgres) GetAllByEmail(ctx context.Context, email string) ([]repository.Subscription, error) {
-	const q = `SELECT id, email, prompt, frequency, timezone, next_run_at, last_run_at FROM subscriptions WHERE email = LOWER($1);`
+	const q = `SELECT id, email, url, prompt, frequency, timezone, next_run_at, last_run_at FROM subscriptions WHERE email = LOWER($1);`
 
 	rows, err := r.db.Query(ctx, q, email)
 	if err != nil {
@@ -57,7 +57,7 @@ func (r *SubscriptionRepoPostgres) GetAllByEmail(ctx context.Context, email stri
 	var subscriptions []repository.Subscription
 	for rows.Next() {
 		var s repository.Subscription
-		if err := rows.Scan(&s.ID, &s.Email, &s.Prompt, &s.Frequency, &s.TimeZone, &s.NextRunAt, &s.LastRunAt); err != nil {
+		if err := rows.Scan(&s.ID, &s.Email, &s.URL, &s.Prompt, &s.Frequency, &s.TimeZone, &s.NextRunAt, &s.LastRunAt); err != nil {
 			return nil, err
 		}
 		subscriptions = append(subscriptions, s)
@@ -72,12 +72,12 @@ func (r *SubscriptionRepoPostgres) GetAllByEmail(ctx context.Context, email stri
 
 func (r *SubscriptionRepoPostgres) Update(ctx context.Context, s repository.Subscription) (*repository.Subscription, error) {
 	const q = `UPDATE subscriptions 
-		SET prompt = $3, frequency = $4, timezone = $5 
+		SET url = $3, prompt = $4, frequency = $5, timezone = $6 
 		WHERE id = $1 AND email = LOWER($2)
-		RETURNING id, email, prompt, frequency, timezone, next_run_at, last_run_at;`
+		RETURNING id, email, url, prompt, frequency, timezone, next_run_at, last_run_at;`
 
 	var out repository.Subscription
-	err := r.db.QueryRow(ctx, q, s.ID, s.Email, s.Prompt, s.Frequency, s.TimeZone).Scan(&out.ID, &out.Email, &out.Prompt, &out.Frequency, &out.TimeZone, &out.NextRunAt, &out.LastRunAt)
+	err := r.db.QueryRow(ctx, q, s.ID, s.Email, s.URL, s.Prompt, s.Frequency, s.TimeZone).Scan(&out.ID, &out.Email, &out.URL, &out.Prompt, &out.Frequency, &out.TimeZone, &out.NextRunAt, &out.LastRunAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, repository.ErrForbidden
@@ -101,4 +101,46 @@ func (r *SubscriptionRepoPostgres) Delete(ctx context.Context, id string, email 
 	}
 
 	return nil
+}
+
+func (r *SubscriptionRepoPostgres) GetDue(ctx context.Context) ([]repository.Subscription, error) {
+	const q = `SELECT id, email, url, prompt, frequency, timezone, next_run_at, last_run_at
+		FROM subscriptions
+		WHERE next_run_at IS NOT NULL AND next_run_at <= NOW();`
+
+	rows, err := r.db.Query(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var subs []repository.Subscription
+	for rows.Next() {
+		var s repository.Subscription
+		if err := rows.Scan(&s.ID, &s.Email, &s.URL, &s.Prompt, &s.Frequency, &s.TimeZone, &s.NextRunAt, &s.LastRunAt); err != nil {
+			return nil, err
+		}
+		subs = append(subs, s)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return subs, nil
+}
+
+func (r *SubscriptionRepoPostgres) MarkExecuted(ctx context.Context, id string) error {
+	const q = `UPDATE subscriptions
+		SET last_run_at = NOW(),
+			next_run_at = CASE frequency
+				WHEN 'Hourly' THEN NOW() + INTERVAL '1 hour'
+				WHEN 'Daily' THEN NOW() + INTERVAL '1 day'
+				WHEN 'Weekly' THEN NOW() + INTERVAL '7 days'
+				WHEN 'Monthly' THEN NOW() + INTERVAL '1 month'
+			END
+		WHERE id = $1;`
+
+	_, err := r.db.Exec(ctx, q, id)
+	return err
 }

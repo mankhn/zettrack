@@ -78,8 +78,8 @@ func (r *SubscriptionRepoSQLite) Close() error {
 }
 
 func (r *SubscriptionRepoSQLite) Create(ctx context.Context, s repository.Subscription) (*repository.Subscription, error) {
-	const q = `INSERT INTO subscriptions(email, url, prompt, frequency, timezone)
-		VALUES (LOWER(?), ?, ?, ?, ?);`
+	const q = `INSERT INTO subscriptions(email, url, prompt, frequency, timezone, next_run_at)
+		VALUES (LOWER(?), ?, ?, ?, ?, datetime('now'));`
 
 	res, err := r.db.ExecContext(ctx, q, s.Email, s.URL, s.Prompt, s.Frequency, s.TimeZone)
 	if err != nil {
@@ -109,10 +109,20 @@ func (r *SubscriptionRepoSQLite) GetAllByEmail(ctx context.Context, email string
 
 func (r *SubscriptionRepoSQLite) Update(ctx context.Context, s repository.Subscription) (*repository.Subscription, error) {
 	const q = `UPDATE subscriptions
-		SET url = ?, prompt = ?, frequency = ?, timezone = ?
+		SET url = ?, prompt = ?, frequency = ?, timezone = ?,
+		    next_run_at = CASE
+				WHEN next_run_at IS NULL OR frequency != ? THEN
+					CASE ?
+						WHEN 'Hourly'  THEN datetime('now', '+1 hour')
+						WHEN 'Daily'   THEN datetime('now', '+1 day')
+						WHEN 'Weekly'  THEN datetime('now', '+7 days')
+						WHEN 'Monthly' THEN datetime('now', '+1 month')
+					END
+				ELSE next_run_at
+			END
 		WHERE id = ? AND email = LOWER(?);`
 
-	res, err := r.db.ExecContext(ctx, q, s.URL, s.Prompt, s.Frequency, s.TimeZone, s.ID, s.Email)
+	res, err := r.db.ExecContext(ctx, q, s.URL, s.Prompt, s.Frequency, s.TimeZone, s.Frequency, s.Frequency, s.ID, s.Email)
 	if err != nil {
 		return nil, err
 	}

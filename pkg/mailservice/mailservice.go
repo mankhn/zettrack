@@ -92,7 +92,9 @@ func loadTemplates(data []byte) (map[string]*EmailTemplate, *template.Template, 
 	}
 
 	templates := make(map[string]*EmailTemplate, len(list))
-	htmlTmpl := template.New("html")
+	htmlTmpl := template.New("html").Funcs(template.FuncMap{
+		"safeHTML": func(s string) template.HTML { return template.HTML(s) },
+	})
 	textTmpl := template.New("text")
 
 	for i := range list {

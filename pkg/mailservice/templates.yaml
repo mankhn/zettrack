@@ -86,7 +86,6 @@
                         <!-- Body -->
                         <tr>
                             <td style="padding:40px;">
-                                <p style="margin:0 0 20px;font-size:16px;color:#333333;line-height:1.5;">Hello {{.name}},</p>
                                 <p style="margin:0 0 28px;font-size:15px;color:#555555;line-height:1.6;">Your scheduled subscription has been processed. Here are the details and results:</p>
 
                                 <!-- Meta card -->
@@ -96,7 +95,7 @@
                                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                                                 <tr>
                                                     <td style="padding-bottom:12px;">
-                                                        <span style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;color:#888888;">Tracked URL</span><br/>
+                                                        <span style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;color:#888888;">URL</span><br/>
                                                         <a href="{{.url}}" style="font-size:14px;color:#1a73e8;text-decoration:none;word-break:break-all;">{{.url}}</a>
                                                     </td>
                                                 </tr>
@@ -119,7 +118,7 @@
                                 </table>
 
                                 <p style="margin:0 0 16px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;color:#888888;">Result</p>
-                                <div style="font-size:15px;color:#333333;line-height:1.7;">{{.body}}</div>
+                                <div style="font-size:15px;color:#333333;line-height:1.7;">{{.body | safeHTML}}</div>
                             </td>
                         </tr>
                         <!-- Footer -->

@@ -163,7 +163,6 @@ func (a *App) processDue(ctx context.Context) {
 				},
 				Template: "Subscription",
 				Data: map[string]string{
-					"name":       pr.sub.Email,
 					"url":        pr.sub.URL,
 					"promptText": pr.sub.Prompt,
 					"body":       pr.result,

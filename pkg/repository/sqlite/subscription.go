@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"os"
+	"path/filepath"
 
 	_ "modernc.org/sqlite"
 
@@ -22,7 +24,13 @@ type SubscriptionRepoSQLite struct {
 }
 
 func New(ctx context.Context, cfg Config) (*SubscriptionRepoSQLite, error) {
-	db, err := sql.Open("sqlite", cfg.Path)
+	if dir := filepath.Dir(cfg.Path); dir != "" && dir != "." {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return nil, fmt.Errorf("sqlite mkdir: %w", err)
+		}
+	}
+
+	db, err := sql.Open("sqlite", cfg.Path+"?_busy_timeout=5000")
 	if err != nil {
 		return nil, fmt.Errorf("sqlite open: %w", err)
 	}

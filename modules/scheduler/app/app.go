@@ -11,7 +11,7 @@ import (
 
 	"github.com/mankhn/zettrack/modules/scheduler/config"
 	"github.com/mankhn/zettrack/pkg/repository"
-	"github.com/mankhn/zettrack/pkg/repository/postgres"
+	"github.com/mankhn/zettrack/pkg/repository/sqlite"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -37,7 +37,7 @@ type promptResult struct {
 }
 
 func New(ctx context.Context, cfg config.Config) (*App, error) {
-	repo, err := postgres.New(ctx, postgres.Config{Url: cfg.PostgresUrl})
+	repo, err := sqlite.New(ctx, sqlite.Config{Path: cfg.SqlitePath})
 	if err != nil {
 		return nil, err
 	}
@@ -161,10 +161,12 @@ func (a *App) processDue(ctx context.Context) {
 				Emails: []*mailerv1.EmailAddress{
 					{Email: pr.sub.Email, Type: mailerv1.EmailType_TO},
 				},
-				Template: "Summary",
+				Template: "Subscription",
 				Data: map[string]string{
-					"name":    pr.sub.Email,
-					"summary": pr.result,
+					"name":       pr.sub.Email,
+					"url":        pr.sub.URL,
+					"promptText": pr.sub.Prompt,
+					"body":       pr.result,
 				},
 			})
 			if err != nil {

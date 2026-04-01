@@ -56,7 +56,7 @@ func RequireAuth(jwtSecret string) func(http.Handler) http.Handler {
 				return
 			}
 
-			ctx := context.WithValue(r.Context(), UserEmailKey, email)
+			ctx := context.WithValue(r.Context(), UserEmailKey, strings.ToLower(email))
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}

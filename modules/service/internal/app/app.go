@@ -14,7 +14,7 @@ import (
 	"github.com/mankhn/zettrack/modules/service/config"
 	"github.com/mankhn/zettrack/modules/service/internal/handlers"
 	"github.com/mankhn/zettrack/modules/service/internal/middleware"
-	"github.com/mankhn/zettrack/pkg/repository/postgres"
+	"github.com/mankhn/zettrack/pkg/repository/sqlite"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -26,7 +26,7 @@ type App struct {
 }
 
 func New(ctx context.Context, cfg config.Config) (*App, error) {
-	repo, err := postgres.New(ctx, postgres.Config{Url: cfg.PostgresUrl})
+	repo, err := sqlite.New(ctx, sqlite.Config{Path: cfg.SqlitePath})
 	if err != nil {
 		return nil, err
 	}

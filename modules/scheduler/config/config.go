@@ -9,7 +9,7 @@ import (
 )
 
 type Config struct {
-	PostgresUrl        string        `envconfig:"POSTGRES_URL" required:"true"`
+	SqlitePath         string        `envconfig:"SQLITE_PATH" default:"./data/zettrack.db"`
 	MailServerUrl      string        `envconfig:"MAIL_SERVER_URL" required:"true"`
 	PromptServerUrl    string        `envconfig:"PROMPT_SERVER_URL" required:"true"`
 	ExtractorServerUrl string        `envconfig:"EXTRACTOR_SERVER_URL" required:"true"`

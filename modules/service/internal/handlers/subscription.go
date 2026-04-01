@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -14,10 +15,24 @@ import (
 	"github.com/mankhn/zettrack/pkg/repository"
 )
 
+type errorResponse struct {
+	Error struct {
+		Message string `json:"message"`
+	} `json:"error"`
+}
+
+func writeJSONError(w http.ResponseWriter, message string, statusCode int) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(statusCode)
+	resp := errorResponse{}
+	resp.Error.Message = message
+	json.NewEncoder(w).Encode(resp)
+}
+
 func checkFrequencyPermission(premiumEmails []string, email string, frequency repository.Frequency) error {
 	if frequency == repository.Hourly {
 		if !slices.Contains(premiumEmails, email) {
-			return errors.New("timezone is required")
+			return errors.New("hourly frequency is only available for premium users")
 		}
 	}
 
@@ -25,6 +40,15 @@ func checkFrequencyPermission(premiumEmails []string, email string, frequency re
 }
 
 func validatePayload(payload repository.Subscription) error {
+	if strings.TrimSpace(payload.URL) == "" {
+		return errors.New("url is required")
+	}
+
+	parsedURL, err := url.ParseRequestURI(payload.URL)
+	if err != nil || (parsedURL.Scheme != "http" && parsedURL.Scheme != "https") || parsedURL.Host == "" {
+		return errors.New("invalid url: must be a valid http or https URL")
+	}
+
 	if payload.TimeZone == "" {
 		return errors.New("timezone is required")
 	}
@@ -50,13 +74,13 @@ func CreateAddSubscriptionHandler(cfg *config.Config, repo repository.RepoSubscr
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req repository.Subscription
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, "Invalid JSON", http.StatusBadRequest)
+			writeJSONError(w, "Invalid JSON", http.StatusBadRequest)
 			log.Println(err)
 			return
 		}
 
 		if err := validatePayload(req); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			writeJSONError(w, err.Error(), http.StatusBadRequest)
 			log.Println(err)
 			return
 		}
@@ -64,19 +88,20 @@ func CreateAddSubscriptionHandler(cfg *config.Config, repo repository.RepoSubscr
 		email := middleware.UserEmailFromContext(r.Context())
 
 		if err := checkFrequencyPermission(cfg.PremiumEmails, email, req.Frequency); err != nil {
-			http.Error(w, err.Error(), http.StatusForbidden)
+			writeJSONError(w, err.Error(), http.StatusForbidden)
 			log.Println(err)
 			return
 		}
 
 		sub, err := repo.Create(r.Context(), repository.Subscription{
 			Email:     email,
+			URL:       req.URL,
 			Prompt:    req.Prompt,
 			TimeZone:  req.TimeZone,
 			Frequency: req.Frequency,
 		})
 		if err != nil {
-			http.Error(w, "failed to create subscription", http.StatusInternalServerError)
+			writeJSONError(w, "failed to create subscription", http.StatusInternalServerError)
 			log.Println(err)
 			return
 		}
@@ -92,7 +117,7 @@ func CreateGetAllSubscriptionHandler(cfg *config.Config, repo repository.RepoSub
 
 		subs, err := repo.GetAllByEmail(r.Context(), email)
 		if err != nil {
-			http.Error(w, "failed to get subscriptions", http.StatusInternalServerError)
+			writeJSONError(w, "failed to get subscriptions", http.StatusInternalServerError)
 			log.Println(err)
 			return
 		}
@@ -106,19 +131,19 @@ func CreateUpdateSubscriptionHandler(cfg *config.Config, repo repository.RepoSub
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		if id == "" {
-			http.Error(w, "missing subscription id", http.StatusBadRequest)
+			writeJSONError(w, "missing subscription id", http.StatusBadRequest)
 			return
 		}
 
 		var req repository.Subscription
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, "Invalid JSON", http.StatusBadRequest)
+			writeJSONError(w, "Invalid JSON", http.StatusBadRequest)
 			log.Println(err)
 			return
 		}
 
 		if err := validatePayload(req); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			writeJSONError(w, err.Error(), http.StatusBadRequest)
 			log.Println(err)
 			return
 		}
@@ -126,7 +151,7 @@ func CreateUpdateSubscriptionHandler(cfg *config.Config, repo repository.RepoSub
 		email := middleware.UserEmailFromContext(r.Context())
 
 		if err := checkFrequencyPermission(cfg.PremiumEmails, email, req.Frequency); err != nil {
-			http.Error(w, err.Error(), http.StatusForbidden)
+			writeJSONError(w, err.Error(), http.StatusForbidden)
 			log.Println(err)
 			return
 		}
@@ -134,16 +159,17 @@ func CreateUpdateSubscriptionHandler(cfg *config.Config, repo repository.RepoSub
 		sub, err := repo.Update(r.Context(), repository.Subscription{
 			ID:        id,
 			Email:     email,
+			URL:       req.URL,
 			Prompt:    req.Prompt,
 			TimeZone:  req.TimeZone,
 			Frequency: req.Frequency,
 		})
 		if err != nil {
 			if errors.Is(err, repository.ErrForbidden) {
-				http.Error(w, "forbidden", http.StatusForbidden)
+				writeJSONError(w, "forbidden", http.StatusForbidden)
 				return
 			}
-			http.Error(w, "failed to update subscription", http.StatusInternalServerError)
+			writeJSONError(w, "failed to update subscription", http.StatusInternalServerError)
 			log.Println(err)
 			return
 		}
@@ -157,7 +183,7 @@ func CreateDeleteSubscriptionHandler(cfg *config.Config, repo repository.RepoSub
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		if id == "" {
-			http.Error(w, "missing subscription id", http.StatusBadRequest)
+			writeJSONError(w, "missing subscription id", http.StatusBadRequest)
 			return
 		}
 
@@ -165,10 +191,10 @@ func CreateDeleteSubscriptionHandler(cfg *config.Config, repo repository.RepoSub
 
 		if err := repo.Delete(r.Context(), id, email); err != nil {
 			if errors.Is(err, repository.ErrForbidden) {
-				http.Error(w, "forbidden", http.StatusForbidden)
+				writeJSONError(w, "forbidden", http.StatusForbidden)
 				return
 			}
-			http.Error(w, "failed to delete subscription", http.StatusInternalServerError)
+			writeJSONError(w, "failed to delete subscription", http.StatusInternalServerError)
 			log.Println(err)
 			return
 		}

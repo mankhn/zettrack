@@ -17,10 +17,10 @@ go.work.sum
 
 # Dependency directories
 vendor/
+data/
 
 # IDE and editor files
 .idea/
-.vscode/
 *.swp
 *.swo
 *~

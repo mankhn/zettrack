@@ -5,7 +5,8 @@ import (
 	"crypto/tls"
 	_ "embed"
 	"fmt"
-	"html/template"
+	htmltemplate "html/template"
+	texttemplate "text/template"
 
 	"gopkg.in/gomail.v2"
 	"gopkg.in/yaml.v3"
@@ -52,8 +53,8 @@ type MailService struct {
 	dialer    *gomail.Dialer
 	Config    Config
 	templates map[string]*EmailTemplate
-	htmlTmpl  *template.Template
-	textTmpl  *template.Template
+	htmlTmpl  *htmltemplate.Template
+	textTmpl  *texttemplate.Template
 }
 
 func New(config Config, templateData ...[]byte) (*MailService, error) {
@@ -81,7 +82,7 @@ func New(config Config, templateData ...[]byte) (*MailService, error) {
 
 // loadTemplates reads a single YAML file containing a list of email templates
 // and pre-compiles html/text Go templates for each entry.
-func loadTemplates(data []byte) (map[string]*EmailTemplate, *template.Template, *template.Template, error) {
+func loadTemplates(data []byte) (map[string]*EmailTemplate, *htmltemplate.Template, *texttemplate.Template, error) {
 	var list []EmailTemplate
 	if err := yaml.Unmarshal(data, &list); err != nil {
 		return nil, nil, nil, fmt.Errorf("failed to parse templates file: %w", err)
@@ -92,10 +93,8 @@ func loadTemplates(data []byte) (map[string]*EmailTemplate, *template.Template, 
 	}
 
 	templates := make(map[string]*EmailTemplate, len(list))
-	htmlTmpl := template.New("html").Funcs(template.FuncMap{
-		"safeHTML": func(s string) template.HTML { return template.HTML(s) },
-	})
-	textTmpl := template.New("text")
+	htmlTmpl := htmltemplate.New("html")
+	textTmpl := texttemplate.New("text")
 
 	for i := range list {
 		et := &list[i]
@@ -164,26 +163,40 @@ func (s *MailService) Send(i Input) error {
 
 	m.SetHeader("Subject", et.Subject)
 
-	// Render HTML body
-	if et.HTML != "" {
-		var buf bytes.Buffer
-		if err := s.htmlTmpl.ExecuteTemplate(&buf, i.Template, i.Data); err != nil {
-			return fmt.Errorf("failed to render HTML template: %w", err)
-		}
-		m.SetBody("text/html", buf.String())
-	}
+	var hasHTML, hasText bool
+	var htmlBody, textBody string
 
-	// Render plain text alternative
+	// Render plain text alternative FIRST (fallback)
 	if et.Text != "" {
 		var buf bytes.Buffer
 		if err := s.textTmpl.ExecuteTemplate(&buf, i.Template, i.Data); err != nil {
 			return fmt.Errorf("failed to render text template: %w", err)
 		}
-		if et.HTML != "" {
-			m.AddAlternative("text/plain", buf.String())
-		} else {
-			m.SetBody("text/plain", buf.String())
+		textBody = buf.String()
+		hasText = true
+	}
+
+	// Render HTML body LAST (preferred)
+	if et.HTML != "" {
+		safeData := make(map[string]htmltemplate.HTML, len(i.Data))
+		for k, v := range i.Data {
+			safeData[k] = htmltemplate.HTML(v)
 		}
+		var buf bytes.Buffer
+		if err := s.htmlTmpl.ExecuteTemplate(&buf, i.Template, safeData); err != nil {
+			return fmt.Errorf("failed to render HTML template: %w", err)
+		}
+		htmlBody = buf.String()
+		hasHTML = true
+	}
+
+	if hasHTML && hasText {
+		m.SetBody("text/plain", textBody)
+		m.AddAlternative("text/html", htmlBody)
+	} else if hasHTML {
+		m.SetBody("text/html", htmlBody)
+	} else if hasText {
+		m.SetBody("text/plain", textBody)
 	}
 
 	return s.dialer.DialAndSend(m)

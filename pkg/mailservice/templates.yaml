@@ -22,7 +22,6 @@
                         <!-- Body -->
                         <tr>
                             <td style="padding:40px;">
-                                <p style="margin:0 0 20px;font-size:16px;color:#333333;line-height:1.5;">Hello,</p>
                                 <p style="margin:0 0 28px;font-size:15px;color:#555555;line-height:1.6;">We received a sign-in request for your account. Click the button below to log in:</p>
 
                                 <!-- Button -->
@@ -53,7 +52,6 @@
     </body>
     </html>
   text: |
-    Hello,
 
     We received a sign-in request for your account.
     Click the link below to log in:
@@ -117,8 +115,7 @@
                                     </tr>
                                 </table>
 
-                                <p style="margin:0 0 16px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;color:#888888;">Result</p>
-                                <div style="font-size:15px;color:#333333;line-height:1.7;">{{.body | safeHTML}}</div>
+                                <div style="font-size:15px;color:#333333;line-height:1.7;">{{.body}}</div>
                             </td>
                         </tr>
                         <!-- Footer -->
@@ -134,16 +131,13 @@
     </body>
     </html>
   text: |
-    Hello {{.name}},
 
     Your scheduled subscription has been processed.
 
     ─────────────────────────────────
-    TRACKED URL: {{.url}}
+    URL: {{.url}}
     PROMPT: {{.promptText}}
     ─────────────────────────────────
-
-    RESULT:
 
     {{.body}}
 

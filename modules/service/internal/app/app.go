@@ -56,29 +56,32 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	requireAuth := middleware.RequireAuth(cfg.AppJwtSecret)
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /status", handlers.HealthCheckHandler)
-	mux.HandleFunc("POST /auth/request", handlers.CreateSendAuthHandler(&cfg, &mailClient))
-	mux.Handle("GET /auth/refresh", requireAuth(handlers.CreateRefreshAuthHandler(&cfg)))
-	mux.Handle("POST /execute", requireAuth(handlers.CreateExecuteHandler(handlers.ExecuteDeps{
+	mux.HandleFunc("GET /api/status", handlers.HealthCheckHandler)
+	mux.HandleFunc("POST /api/auth/request", handlers.CreateSendAuthHandler(&cfg, &mailClient))
+	mux.Handle("GET /api/auth/refresh", requireAuth(handlers.CreateRefreshAuthHandler(&cfg)))
+	mux.Handle("POST /api/execute", requireAuth(handlers.CreateExecuteHandler(handlers.ExecuteDeps{
 		Config:    &cfg,
 		Prompt:    promptClient,
 		Extractor: extractorClient,
 	})))
-	mux.Handle("POST /subscriptions", requireAuth(handlers.CreateAddSubscriptionHandler(&cfg, repo)))
-	mux.Handle("GET /subscriptions", requireAuth(handlers.CreateGetAllSubscriptionHandler(&cfg, repo)))
-	mux.Handle("PUT /subscriptions/{id}", requireAuth(handlers.CreateUpdateSubscriptionHandler(&cfg, repo)))
-	mux.Handle("DELETE /subscriptions/{id}", requireAuth(handlers.CreateDeleteSubscriptionHandler(&cfg, repo)))
+	mux.Handle("POST /api/subscriptions", requireAuth(handlers.CreateAddSubscriptionHandler(&cfg, repo)))
+	mux.Handle("GET /api/subscriptions", requireAuth(handlers.CreateGetAllSubscriptionHandler(&cfg, repo)))
+	mux.Handle("PUT /api/subscriptions/{id}", requireAuth(handlers.CreateUpdateSubscriptionHandler(&cfg, repo)))
+	mux.Handle("DELETE /api/subscriptions/{id}", requireAuth(handlers.CreateDeleteSubscriptionHandler(&cfg, repo)))
 
 	// BaseContext for requests — independent from the signal context
 	// so in-flight requests are NOT cancelled when shutdown begins.
 	baseCtx, cancelBaseCtx := context.WithCancel(context.Background())
+
+	// Wrap mux with CORS middleware
+	handler := middleware.CORS(mux)
 
 	return &App{
 		Config:        &cfg,
 		cancelBaseCtx: cancelBaseCtx,
 		Server: &http.Server{
 			Addr:    cfg.AppPort,
-			Handler: mux,
+			Handler: handler,
 			BaseContext: func(_ net.Listener) context.Context {
 				return baseCtx
 			},

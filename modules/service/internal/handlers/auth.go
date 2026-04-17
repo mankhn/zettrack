@@ -27,7 +27,7 @@ func generateBearer(cfg *config.Config, email string) (string, error) {
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"sub": email,
-		"exp": time.Now().Add(time.Duration(expireSeconds) * time.Second).Unix(),
+		"exp": time.Now().UTC().Add(time.Duration(expireSeconds) * time.Second).Unix(),
 	})
 
 	bearer, err := token.SignedString([]byte(cfg.AppJwtSecret))

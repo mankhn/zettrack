@@ -16,6 +16,7 @@ type Config struct {
 	AppJwtSecret        string   `envconfig:"JWT_SECRET" required:"true"`
 	AppJwtExpireSeconds string   `envconfig:"JWT_EXPIRE_SECONDS"`
 	PremiumEmails       []string `envconfig:"PREMIUM_EMAILS"`
+	DevMode             bool     `envconfig:"DEV_MODE" default:"false"`
 }
 
 func Load() *Config {

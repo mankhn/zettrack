@@ -74,8 +74,11 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	// so in-flight requests are NOT cancelled when shutdown begins.
 	baseCtx, cancelBaseCtx := context.WithCancel(context.Background())
 
-	// Wrap mux with CORS middleware
+	// Wrap mux with middleware
 	handler := middleware.CORS(mux)
+	if cfg.DevMode {
+		handler = middleware.Logger(handler)
+	}
 
 	return &App{
 		Config:        &cfg,

@@ -98,6 +98,23 @@ func CreateAddSubscriptionHandler(cfg *config.Config, repo repository.RepoSubscr
 			return
 		}
 
+		existing, err := repo.GetAllByEmail(r.Context(), email)
+		if err != nil {
+			writeJSONError(w, "failed to check subscription limit", http.StatusInternalServerError)
+			log.Println(err)
+			return
+		}
+
+		isPremium := slices.Contains(cfg.PremiumEmails, email)
+		if !isPremium && len(existing) >= 1 {
+			writeJSONError(w, "free plan is limited to 1 subscription", http.StatusForbidden)
+			return
+		}
+		if isPremium && len(existing) >= 10 {
+			writeJSONError(w, "premium plan is limited to 10 subscriptions", http.StatusForbidden)
+			return
+		}
+
 		sub, err := repo.Create(r.Context(), repository.Subscription{
 			Email:     email,
 			URL:       req.URL,

@@ -63,6 +63,7 @@ func migrate(ctx context.Context, db *sql.DB) error {
 		prompt    TEXT NOT NULL,
 		frequency TEXT NOT NULL,
 		timezone  TEXT,
+		status    TEXT NOT NULL DEFAULT 'Enabled',
 		next_run_at DATETIME,
 		last_run_at DATETIME
 	);
@@ -78,10 +79,10 @@ func (r *SubscriptionRepoSQLite) Close() error {
 }
 
 func (r *SubscriptionRepoSQLite) Create(ctx context.Context, s repository.Subscription) (*repository.Subscription, error) {
-	const q = `INSERT INTO subscriptions(email, url, prompt, frequency, timezone, next_run_at)
-		VALUES (LOWER(?), ?, ?, ?, ?, datetime('now'));`
+	const q = `INSERT INTO subscriptions(email, url, prompt, frequency, timezone, status, next_run_at)
+		VALUES (LOWER(?), ?, ?, ?, ?, ?, datetime('now'));`
 
-	res, err := r.db.ExecContext(ctx, q, s.Email, s.URL, s.Prompt, s.Frequency, s.TimeZone)
+	res, err := r.db.ExecContext(ctx, q, s.Email, s.URL, s.Prompt, s.Frequency, s.TimeZone, s.Status)
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +96,7 @@ func (r *SubscriptionRepoSQLite) Create(ctx context.Context, s repository.Subscr
 }
 
 func (r *SubscriptionRepoSQLite) GetAllByEmail(ctx context.Context, email string) ([]repository.Subscription, error) {
-	const q = `SELECT id, email, url, prompt, frequency, timezone, next_run_at, last_run_at
+	const q = `SELECT id, email, url, prompt, frequency, timezone, status, next_run_at, last_run_at
 		FROM subscriptions WHERE email = LOWER(?);`
 
 	rows, err := r.db.QueryContext(ctx, q, email)
@@ -109,7 +110,7 @@ func (r *SubscriptionRepoSQLite) GetAllByEmail(ctx context.Context, email string
 
 func (r *SubscriptionRepoSQLite) Update(ctx context.Context, s repository.Subscription) (*repository.Subscription, error) {
 	const q = `UPDATE subscriptions
-		SET url = ?, prompt = ?, frequency = ?, timezone = ?,
+		SET url = ?, prompt = ?, frequency = ?, timezone = ?, status = ?,
 		    next_run_at = CASE
 				WHEN next_run_at IS NULL OR frequency != ? THEN
 					CASE ?
@@ -122,7 +123,7 @@ func (r *SubscriptionRepoSQLite) Update(ctx context.Context, s repository.Subscr
 			END
 		WHERE id = ? AND email = LOWER(?);`
 
-	res, err := r.db.ExecContext(ctx, q, s.URL, s.Prompt, s.Frequency, s.TimeZone, s.Frequency, s.Frequency, s.ID, s.Email)
+	res, err := r.db.ExecContext(ctx, q, s.URL, s.Prompt, s.Frequency, s.TimeZone, s.Status, s.Frequency, s.Frequency, s.ID, s.Email)
 	if err != nil {
 		return nil, err
 	}
@@ -158,9 +159,9 @@ func (r *SubscriptionRepoSQLite) Delete(ctx context.Context, id string, email st
 }
 
 func (r *SubscriptionRepoSQLite) GetDue(ctx context.Context) ([]repository.Subscription, error) {
-	const q = `SELECT id, email, url, prompt, frequency, timezone, next_run_at, last_run_at
+	const q = `SELECT id, email, url, prompt, frequency, timezone, status, next_run_at, last_run_at
 		FROM subscriptions
-		WHERE next_run_at IS NOT NULL AND next_run_at <= datetime('now');`
+		WHERE next_run_at IS NOT NULL AND next_run_at <= datetime('now') AND status = 'Enabled';`
 
 	rows, err := r.db.QueryContext(ctx, q)
 	if err != nil {
@@ -189,14 +190,14 @@ func (r *SubscriptionRepoSQLite) MarkExecuted(ctx context.Context, id string) er
 // ---- helpers ----
 
 func (r *SubscriptionRepoSQLite) getByID(ctx context.Context, id string) (*repository.Subscription, error) {
-	const q = `SELECT id, email, url, prompt, frequency, timezone, next_run_at, last_run_at
+	const q = `SELECT id, email, url, prompt, frequency, timezone, status, next_run_at, last_run_at
 		FROM subscriptions WHERE id = ?;`
 
 	row := r.db.QueryRowContext(ctx, q, id)
 
 	var s repository.Subscription
 	var nextRun, lastRun sql.NullTime
-	if err := row.Scan(&s.ID, &s.Email, &s.URL, &s.Prompt, &s.Frequency, &s.TimeZone, &nextRun, &lastRun); err != nil {
+	if err := row.Scan(&s.ID, &s.Email, &s.URL, &s.Prompt, &s.Frequency, &s.TimeZone, &s.Status, &nextRun, &lastRun); err != nil {
 		return nil, err
 	}
 	if nextRun.Valid {
@@ -214,7 +215,7 @@ func scanSubscriptions(rows *sql.Rows) ([]repository.Subscription, error) {
 	for rows.Next() {
 		var s repository.Subscription
 		var nextRun, lastRun sql.NullTime
-		if err := rows.Scan(&s.ID, &s.Email, &s.URL, &s.Prompt, &s.Frequency, &s.TimeZone, &nextRun, &lastRun); err != nil {
+		if err := rows.Scan(&s.ID, &s.Email, &s.URL, &s.Prompt, &s.Frequency, &s.TimeZone, &s.Status, &nextRun, &lastRun); err != nil {
 			return nil, err
 		}
 		if nextRun.Valid {

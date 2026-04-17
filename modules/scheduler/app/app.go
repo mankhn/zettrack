@@ -89,9 +89,10 @@ func (a *App) Run(ctx context.Context) {
 	}
 }
 
-// processDue fetches all due subscriptions and runs them through a 3-stage
-// channel pipeline: extract → prompt → email.
+// processDue fetches all due subscriptions (only those with status='Enabled')
+// and runs them through a 3-stage channel pipeline: extract → prompt → email.
 func (a *App) processDue(ctx context.Context) {
+	// GetDue only returns enabled subscriptions that are due for execution
 	subs, err := a.repo.GetDue(ctx)
 	if err != nil {
 		log.Printf("failed to get due subscriptions: %v", err)

@@ -67,6 +67,12 @@ func validatePayload(payload repository.Subscription) error {
 		return errors.New("invalid frequency")
 	}
 
+	switch payload.Status {
+	case repository.Enabled, repository.Disabled:
+	default:
+		return errors.New("invalid status")
+	}
+
 	return nil
 }
 
@@ -99,6 +105,7 @@ func CreateAddSubscriptionHandler(cfg *config.Config, repo repository.RepoSubscr
 			Prompt:    req.Prompt,
 			TimeZone:  req.TimeZone,
 			Frequency: req.Frequency,
+			Status:    req.Status,
 		})
 		if err != nil {
 			writeJSONError(w, "failed to create subscription", http.StatusInternalServerError)
@@ -163,6 +170,7 @@ func CreateUpdateSubscriptionHandler(cfg *config.Config, repo repository.RepoSub
 			Prompt:    req.Prompt,
 			TimeZone:  req.TimeZone,
 			Frequency: req.Frequency,
+			Status:    req.Status,
 		})
 		if err != nil {
 			if errors.Is(err, repository.ErrForbidden) {

@@ -17,6 +17,13 @@ const (
 	Monthly Frequency = "Monthly"
 )
 
+type Status string
+
+const (
+	Enabled  Status = "Enabled"
+	Disabled Status = "Disabled"
+)
+
 type Subscription struct {
 	ID        string
 	URL       string
@@ -24,6 +31,7 @@ type Subscription struct {
 	Prompt    string
 	TimeZone  string
 	Frequency Frequency
+	Status    Status
 	NextRunAt *time.Time
 	LastRunAt *time.Time
 }

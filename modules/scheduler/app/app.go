@@ -158,6 +158,12 @@ func (a *App) processDue(ctx context.Context) {
 				return
 			}
 
+			// Skip sending email if there's no data
+			if pr.result == "" {
+				log.Printf("[skip] sub %s has no data, skipping email", pr.sub.ID)
+				continue
+			}
+
 			_, err := a.mailer.SendEmail(ctx, &mailerv1.SendEmailRequest{
 				Emails: []*mailerv1.EmailAddress{
 					{Email: pr.sub.Email, Type: mailerv1.EmailType_TO},

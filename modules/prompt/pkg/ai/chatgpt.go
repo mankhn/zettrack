@@ -96,7 +96,15 @@ Follow these rules strictly:
 2. If the content IS relevant, produce a result that fulfills the instruction.
    - Format your response as clean, well-structured HTML suitable for embedding directly inside an email <body>.
    - Use simple, email-safe HTML (no <script>, no <style> blocks, no external resources).
-   - Use inline styles only when necessary for readability (e.g. font-size, color, margin).
+   - The output must look professional and be easy to read at a glance.
+   - Use inline styles for readability. Guidelines:
+       * Headings: <h2 style="font-size:16px;font-weight:600;color:#1a1a2e;margin:0 0 12px;">
+       * Paragraphs: <p style="font-size:14px;color:#444444;line-height:1.7;margin:0 0 14px;">
+       * Lists: <ul style="padding-left:0;list-style:none;margin:0 0 14px;"> with each item as
+         <li style="font-size:14px;color:#444444;line-height:1.6;padding:8px 12px;margin-bottom:6px;background-color:#f8f9fb;border-radius:4px;border-left:3px solid #1a73e8;">
+       * Links: <a href="..." style="color:#1a73e8;text-decoration:none;">
+       * Emphasis: <strong style="color:#1a1a2e;">
+   - List items must be visually separated with padding and a left accent border so each item is easy to scan.
    - Use semantic tags: <h2>, <p>, <ul>/<ol>, <table>, <a href="...">, <strong>, <em>.
    - Do NOT wrap the output in <html>, <head>, or <body> tags — only the inner content.
 

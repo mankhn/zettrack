@@ -15,8 +15,17 @@
                     <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.06);">
                         <!-- Header -->
                         <tr>
-                            <td style="background-color:#1a1a2e;padding:32px 40px;">
-                                <h1 style="margin:0;font-size:22px;font-weight:600;color:#ffffff;letter-spacing:-0.2px;">Zettrack</h1>
+                            <td style="background-color:#ffffff;padding:20px 40px;border-bottom:1px solid #eeeeee;">
+                                <table role="presentation" cellpadding="0" cellspacing="0">
+                                    <tr>
+                                        <td style="vertical-align:middle;padding-right:10px;">
+                                            <img src="https://zettrack.com/img/logo-64.png" alt="Zettrack" width="28" height="28" style="display:block;border-radius:6px;"/>
+                                        </td>
+                                        <td style="vertical-align:middle;">
+                                            <span style="font-size:16px;font-weight:700;color:#1a1a2e;letter-spacing:-0.2px;">Zettrack</span>
+                                        </td>
+                                    </tr>
+                                </table>
                             </td>
                         </tr>
                         <!-- Body -->
@@ -27,8 +36,8 @@
                                 <!-- Button -->
                                 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 28px;">
                                     <tr>
-                                        <td align="center" style="border-radius:6px;background-color:#1a73e8;">
-                                            <a href="https://zettrack.com?token={{.bearer}}" target="_blank" style="display:inline-block;padding:14px 32px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:6px;">Sign In to Zettrack</a>
+                                        <td align="center" style="border-radius:8px;border:2px solid #1a73e8;">
+                                            <a href="https://zettrack.com?token={{.bearer}}" target="_blank" style="display:inline-block;padding:11px 28px;font-size:14px;font-weight:600;color:#1a73e8;text-decoration:none;border-radius:6px;letter-spacing:0.1px;background-color:transparent;">Sign In to ZetTrack</a>
                                         </td>
                                     </tr>
                                 </table>
@@ -73,34 +82,43 @@
     <body style="margin:0;padding:0;background-color:#f4f4f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f4f7;">
             <tr>
-                <td align="center" style="padding:40px 20px;">
+                <td align="center" style="padding:30px 20px;">
                     <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.06);">
                         <!-- Header -->
                         <tr>
-                            <td style="background-color:#1a1a2e;padding:32px 40px;">
-                                <h1 style="margin:0;font-size:22px;font-weight:600;color:#ffffff;letter-spacing:-0.2px;">Zettrack</h1>
+                            <td style="background-color:#ffffff;padding:20px 40px;border-bottom:1px solid #eeeeee;">
+                                <table role="presentation" cellpadding="0" cellspacing="0">
+                                    <tr>
+                                        <td style="vertical-align:middle;padding-right:10px;">
+                                            <img src="https://zettrack.com/img/logo-64.png" alt="Zettrack" width="28" height="28" style="display:block;border-radius:6px;"/>
+                                        </td>
+                                        <td style="vertical-align:middle;">
+                                            <span style="font-size:16px;font-weight:700;color:#1a1a2e;letter-spacing:-0.2px;">ZetTrack</span>
+                                        </td>
+                                    </tr>
+                                </table>
                             </td>
                         </tr>
                         <!-- Body -->
                         <tr>
-                            <td style="padding:40px;">
-                                <p style="margin:0 0 28px;font-size:15px;color:#555555;line-height:1.6;">Your scheduled subscription has been processed. Here are the details and results:</p>
+                            <td style="padding:30px;">
+                                <p style="margin:0 0 20px;font-size:15px;color:#555555;line-height:1.4;">Your scheduled subscription has been processed. Here are the details and results:</p>
 
                                 <!-- Meta card -->
                                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f8f9fb;border-radius:6px;margin-bottom:28px;">
                                     <tr>
-                                        <td style="padding:20px 24px;">
+                                        <td style="padding:12px 16px;">
                                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                                                 <tr>
-                                                    <td style="padding-bottom:12px;">
-                                                        <span style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;color:#888888;">URL</span><br/>
-                                                        <a href="{{.url}}" style="font-size:14px;color:#1a73e8;text-decoration:none;word-break:break-all;">{{.url}}</a>
+                                                    <td style="padding-bottom:8px;">
+                                                        <span style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;color:#aaaaaa;">URL</span><br/>
+                                                        <a href="{{.url}}" style="font-size:12px;color:#1a73e8;text-decoration:none;word-break:break-all;">{{.url}}</a>
                                                     </td>
                                                 </tr>
                                                 <tr>
-                                                    <td style="border-top:1px solid #e8e8ec;padding-top:12px;">
-                                                        <span style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;color:#888888;">Prompt</span><br/>
-                                                        <span style="font-size:14px;color:#333333;line-height:1.5;">{{.promptText}}</span>
+                                                    <td style="border-top:1px solid #e8e8ec;padding-top:8px;">
+                                                        <span style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;color:#aaaaaa;">Prompt</span><br/>
+                                                        <span style="font-size:12px;color:#666666;line-height:1.5;">{{.promptText}}</span>
                                                     </td>
                                                 </tr>
                                             </table>

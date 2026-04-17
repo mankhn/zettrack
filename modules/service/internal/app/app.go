@@ -57,6 +57,7 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/status", handlers.HealthCheckHandler)
+	mux.Handle("GET /api/auth/verify", requireAuth(handlers.CreateVerifyAuthHandler(&cfg)))
 	mux.HandleFunc("POST /api/auth/request", handlers.CreateSendAuthHandler(&cfg, &mailClient))
 	mux.Handle("GET /api/auth/refresh", requireAuth(handlers.CreateRefreshAuthHandler(&cfg)))
 	mux.Handle("POST /api/execute", requireAuth(handlers.CreateExecuteHandler(handlers.ExecuteDeps{

@@ -96,3 +96,14 @@ func CreateRefreshAuthHandler(cfg *config.Config) http.HandlerFunc {
 		})
 	}
 }
+
+func CreateVerifyAuthHandler(cfg *config.Config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		email := middleware.UserEmailFromContext(r.Context())
+
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{
+			"email": email,
+		})
+	}
+}

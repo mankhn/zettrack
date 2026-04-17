@@ -88,11 +88,22 @@ func CreateRefreshAuthHandler(cfg *config.Config) http.HandlerFunc {
 		if err != nil {
 			http.Error(w, "Oops... Something went wrong (AE003)", http.StatusInternalServerError)
 			log.Println(err)
+			return
+		}
+
+		plan := "Regular"
+		for _, premiumEmail := range cfg.PremiumEmails {
+			if premiumEmail == email {
+				plan = "Premium"
+				break
+			}
 		}
 
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{
 			"bearer": bearer,
+			"email":  email,
+			"plan":   plan,
 		})
 	}
 }
@@ -101,9 +112,18 @@ func CreateVerifyAuthHandler(cfg *config.Config) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		email := middleware.UserEmailFromContext(r.Context())
 
+		plan := "Regular"
+		for _, premiumEmail := range cfg.PremiumEmails {
+			if premiumEmail == email {
+				plan = "Premium"
+				break
+			}
+		}
+
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{
 			"email": email,
+			"plan":  plan,
 		})
 	}
 }

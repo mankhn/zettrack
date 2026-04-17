@@ -49,12 +49,11 @@ func validatePayload(payload repository.Subscription) error {
 		return errors.New("invalid url: must be a valid http or https URL")
 	}
 
-	if payload.TimeZone == "" {
-		return errors.New("timezone is required")
-	}
-
-	if _, err := time.LoadLocation(payload.TimeZone); err != nil {
-		return errors.New("invalid timezone")
+	// TimeZone is optional, but if provided must be valid
+	if payload.TimeZone != "" {
+		if _, err := time.LoadLocation(payload.TimeZone); err != nil {
+			return errors.New("invalid timezone")
+		}
 	}
 
 	if len(strings.TrimSpace(payload.Prompt)) < 5 {

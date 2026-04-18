@@ -122,6 +122,9 @@ func (a *App) processDue(ctx context.Context) {
 			})
 			if err != nil {
 				log.Printf("[extract] sub %s failed: %v", sub.ID, err)
+				if merr := a.repo.MarkExecuted(ctx, sub.ID); merr != nil {
+					log.Printf("[mark] sub %s failed: %v", sub.ID, merr)
+				}
 				continue
 			}
 
@@ -143,6 +146,9 @@ func (a *App) processDue(ctx context.Context) {
 			})
 			if err != nil {
 				log.Printf("[prompt] sub %s failed: %v", er.sub.ID, err)
+				if merr := a.repo.MarkExecuted(ctx, er.sub.ID); merr != nil {
+					log.Printf("[mark] sub %s failed: %v", er.sub.ID, merr)
+				}
 				continue
 			}
 
@@ -161,6 +167,9 @@ func (a *App) processDue(ctx context.Context) {
 			// Skip sending email if there's no data
 			if pr.result == "" {
 				log.Printf("[skip] sub %s has no data, skipping email", pr.sub.ID)
+				if merr := a.repo.MarkExecuted(ctx, pr.sub.ID); merr != nil {
+					log.Printf("[mark] sub %s failed: %v", pr.sub.ID, merr)
+				}
 				continue
 			}
 

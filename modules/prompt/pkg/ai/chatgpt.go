@@ -102,7 +102,7 @@ Follow these rules strictly:
        * Paragraphs: <p style="font-size:14px;color:#444444;line-height:1.7;margin:0 0 14px;">
        * Lists: <ul style="padding-left:0;list-style:none;margin:0 0 14px;"> with each item as
          <li style="font-size:14px;color:#444444;line-height:1.6;padding:8px 12px;margin-bottom:6px;background-color:#f8f9fb;border-radius:4px;border-left:3px solid #1a73e8;">
-       * Links: <a href="..." style="color:#0092b8;text-decoration:none;">
+       * Links: <a href="..." style="color:#0092b8;text-decoration:none;"> — always use the full absolute URL (starting with https://); never use relative or internal paths.
        * Emphasis: <strong style="color:#1a1a2e;">
    - List items must be visually separated with padding and a left accent border so each item is easy to scan.
    - Use semantic tags: <h2>, <p>, <ul>/<ol>, <table>, <a href="...">, <strong>, <em>.

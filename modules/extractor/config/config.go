@@ -7,7 +7,8 @@ import (
 )
 
 type Config struct {
-	Port int `envconfig:"PORT" default:"50052"`
+	Port       int    `envconfig:"PORT" default:"50052"`
+	ChromePath string `envconfig:"CHROME_PATH" default:""`
 }
 
 func Load() *Config {

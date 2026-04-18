@@ -17,17 +17,30 @@ import (
 
 type GRPCServer struct {
 	pb.UnimplementedExtractorServiceServer
+	chromePath string
 }
 
 func NewGRPCServer(cfg *config.Config) *GRPCServer {
-	return &GRPCServer{}
+	return &GRPCServer{chromePath: cfg.ChromePath}
 }
 
 func (s *GRPCServer) Extract(ctx context.Context, request *pb.ExtractRequest) (*pb.ExtractResponse, error) {
 	var htmlContent string
 
+	// Create a chromedp allocator that works with chromium-browser as well as google-chrome
+	allocOpts := append(chromedp.DefaultExecAllocatorOptions[:],
+		chromedp.NoSandbox,
+		chromedp.Flag("disable-gpu", true),
+		chromedp.Flag("headless", true),
+	)
+	if s.chromePath != "" {
+		allocOpts = append(allocOpts, chromedp.ExecPath(s.chromePath))
+	}
+	allocCtx, allocCancel := chromedp.NewExecAllocator(ctx, allocOpts...)
+	defer allocCancel()
+
 	// Create a chromedp browser context (the gRPC ctx is not a chromedp context)
-	chromeCtx, cancel := chromedp.NewContext(ctx)
+	chromeCtx, cancel := chromedp.NewContext(allocCtx)
 	defer cancel()
 
 	err := chromedp.Run(chromeCtx,

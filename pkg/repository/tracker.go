@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-var ErrForbidden = errors.New("forbidden: not the owner of this subscription")
+var ErrForbidden = errors.New("forbidden: not the owner of this tracker")
 
 type Frequency string
 
@@ -24,7 +24,7 @@ const (
 	Disabled Status = "Disabled"
 )
 
-type Subscription struct {
+type Tracker struct {
 	ID        string
 	URL       string
 	Email     string
@@ -36,11 +36,11 @@ type Subscription struct {
 	LastRunAt *time.Time
 }
 
-type RepoSubscription interface {
-	Create(ctx context.Context, s Subscription) (*Subscription, error)
-	GetAllByEmail(ctx context.Context, email string) ([]Subscription, error)
-	Update(ctx context.Context, s Subscription) (*Subscription, error)
+type RepoTracker interface {
+	Create(ctx context.Context, s Tracker) (*Tracker, error)
+	GetAllByEmail(ctx context.Context, email string) ([]Tracker, error)
+	Update(ctx context.Context, s Tracker) (*Tracker, error)
 	Delete(ctx context.Context, id string, email string) error
-	GetDue(ctx context.Context) ([]Subscription, error)
+	GetDue(ctx context.Context) ([]Tracker, error)
 	MarkExecuted(ctx context.Context, id string) error
 }

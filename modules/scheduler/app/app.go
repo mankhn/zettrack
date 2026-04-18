@@ -21,18 +21,18 @@ type App struct {
 	mailer    mailerv1.MailerServiceClient
 	prompt    promptv1.PromptServiceClient
 	extractor extractorv1.ExtractorServiceClient
-	repo      repository.RepoSubscription
+	repo      repository.RepoTracker
 }
 
-// extractResult carries a subscription and its extracted HTML to the next pipeline stage.
+// extractResult carries a tracker and its extracted HTML to the next pipeline stage.
 type extractResult struct {
-	sub  repository.Subscription
+	sub  repository.Tracker
 	html string
 }
 
-// promptResult carries a subscription and the AI-generated summary to the email stage.
+// promptResult carries a tracker and the AI-generated summary to the email stage.
 type promptResult struct {
-	sub    repository.Subscription
+	sub    repository.Tracker
 	result string
 }
 
@@ -89,13 +89,13 @@ func (a *App) Run(ctx context.Context) {
 	}
 }
 
-// processDue fetches all due subscriptions (only those with status='Enabled')
+// processDue fetches all due trackers (only those with status='Enabled')
 // and runs them through a 3-stage channel pipeline: extract → prompt → email.
 func (a *App) processDue(ctx context.Context) {
-	// GetDue only returns enabled subscriptions that are due for execution
+	// GetDue only returns enabled trackers that are due for execution
 	subs, err := a.repo.GetDue(ctx)
 	if err != nil {
-		log.Printf("failed to get due subscriptions: %v", err)
+		log.Printf("failed to get due trackers: %v", err)
 		return
 	}
 
@@ -103,13 +103,13 @@ func (a *App) processDue(ctx context.Context) {
 		return
 	}
 
-	log.Printf("processing %d due subscription(s)", len(subs))
+	log.Printf("processing %d due tracker(s)", len(subs))
 
 	extractCh := make(chan extractResult)
 	promptCh := make(chan promptResult)
 	done := make(chan struct{})
 
-	// Stage 1: Extract HTML from the subscription URL.
+	// Stage 1: Extract HTML from the tracker URL.
 	go func() {
 		defer close(extractCh)
 		for _, sub := range subs {
@@ -156,7 +156,7 @@ func (a *App) processDue(ctx context.Context) {
 		}
 	}()
 
-	// Stage 3: Send the result via email and mark the subscription as executed.
+	// Stage 3: Send the result via email and mark the tracker as executed.
 	go func() {
 		defer close(done)
 		for pr := range promptCh {
@@ -177,7 +177,7 @@ func (a *App) processDue(ctx context.Context) {
 				Emails: []*mailerv1.EmailAddress{
 					{Email: pr.sub.Email, Type: mailerv1.EmailType_TO},
 				},
-				Template: "Subscription",
+				Template: "Tracker",
 				Data: map[string]string{
 					"url":        pr.sub.URL,
 					"promptText": pr.sub.Prompt,

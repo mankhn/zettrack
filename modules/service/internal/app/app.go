@@ -65,10 +65,10 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 		Prompt:    promptClient,
 		Extractor: extractorClient,
 	})))
-	mux.Handle("POST /api/subscriptions", requireAuth(handlers.CreateAddSubscriptionHandler(&cfg, repo)))
-	mux.Handle("GET /api/subscriptions", requireAuth(handlers.CreateGetAllSubscriptionHandler(&cfg, repo)))
-	mux.Handle("PUT /api/subscriptions/{id}", requireAuth(handlers.CreateUpdateSubscriptionHandler(&cfg, repo)))
-	mux.Handle("DELETE /api/subscriptions/{id}", requireAuth(handlers.CreateDeleteSubscriptionHandler(&cfg, repo)))
+	mux.Handle("POST /api/trackers", requireAuth(handlers.CreateAddTrackerHandler(&cfg, repo)))
+	mux.Handle("GET /api/trackers", requireAuth(handlers.CreateGetAllTrackerHandler(&cfg, repo)))
+	mux.Handle("PUT /api/trackers/{id}", requireAuth(handlers.CreateUpdateTrackerHandler(&cfg, repo)))
+	mux.Handle("DELETE /api/trackers/{id}", requireAuth(handlers.CreateDeleteTrackerHandler(&cfg, repo)))
 
 	// BaseContext for requests — independent from the signal context
 	// so in-flight requests are NOT cancelled when shutdown begins.

@@ -13,17 +13,17 @@ import (
 )
 
 // compile-time check
-var _ repository.RepoSubscription = (*SubscriptionRepoSQLite)(nil)
+var _ repository.RepoTracker = (*TrackerRepoSQLite)(nil)
 
 type Config struct {
 	Path string // e.g. "data.db" or ":memory:"
 }
 
-type SubscriptionRepoSQLite struct {
+type TrackerRepoSQLite struct {
 	db *sql.DB
 }
 
-func New(ctx context.Context, cfg Config) (*SubscriptionRepoSQLite, error) {
+func New(ctx context.Context, cfg Config) (*TrackerRepoSQLite, error) {
 	if dir := filepath.Dir(cfg.Path); dir != "" && dir != "." {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return nil, fmt.Errorf("sqlite mkdir: %w", err)
@@ -51,12 +51,15 @@ func New(ctx context.Context, cfg Config) (*SubscriptionRepoSQLite, error) {
 		return nil, fmt.Errorf("sqlite migrate: %w", err)
 	}
 
-	return &SubscriptionRepoSQLite{db: db}, nil
+	return &TrackerRepoSQLite{db: db}, nil
 }
 
 func migrate(ctx context.Context, db *sql.DB) error {
+	// Rename legacy table if it still exists
+	_, _ = db.ExecContext(ctx, `ALTER TABLE subscriptions RENAME TO trackers;`)
+
 	const ddl = `
-	CREATE TABLE IF NOT EXISTS subscriptions (
+	CREATE TABLE IF NOT EXISTS trackers (
 		id        INTEGER PRIMARY KEY AUTOINCREMENT,
 		email     TEXT NOT NULL,
 		url       TEXT NOT NULL DEFAULT '',
@@ -67,19 +70,19 @@ func migrate(ctx context.Context, db *sql.DB) error {
 		next_run_at DATETIME,
 		last_run_at DATETIME
 	);
-	CREATE INDEX IF NOT EXISTS idx_subscriptions_email ON subscriptions(email);
+	CREATE INDEX IF NOT EXISTS idx_trackers_email ON trackers(email);
 	`
 	_, err := db.ExecContext(ctx, ddl)
 	return err
 }
 
 // Close closes the underlying database connection.
-func (r *SubscriptionRepoSQLite) Close() error {
+func (r *TrackerRepoSQLite) Close() error {
 	return r.db.Close()
 }
 
-func (r *SubscriptionRepoSQLite) Create(ctx context.Context, s repository.Subscription) (*repository.Subscription, error) {
-	const q = `INSERT INTO subscriptions(email, url, prompt, frequency, timezone, status, next_run_at)
+func (r *TrackerRepoSQLite) Create(ctx context.Context, s repository.Tracker) (*repository.Tracker, error) {
+	const q = `INSERT INTO trackers(email, url, prompt, frequency, timezone, status, next_run_at)
 		VALUES (LOWER(?), ?, ?, ?, ?, ?,
 			CASE ?
 				WHEN 'Hourly'  THEN datetime('now', '+1 hour')
@@ -102,9 +105,9 @@ func (r *SubscriptionRepoSQLite) Create(ctx context.Context, s repository.Subscr
 	return r.getByID(ctx, fmt.Sprintf("%d", id))
 }
 
-func (r *SubscriptionRepoSQLite) GetAllByEmail(ctx context.Context, email string) ([]repository.Subscription, error) {
+func (r *TrackerRepoSQLite) GetAllByEmail(ctx context.Context, email string) ([]repository.Tracker, error) {
 	const q = `SELECT id, email, url, prompt, frequency, timezone, status, next_run_at, last_run_at
-		FROM subscriptions WHERE email = LOWER(?);`
+		FROM trackers WHERE email = LOWER(?);`
 
 	rows, err := r.db.QueryContext(ctx, q, email)
 	if err != nil {
@@ -112,11 +115,11 @@ func (r *SubscriptionRepoSQLite) GetAllByEmail(ctx context.Context, email string
 	}
 	defer rows.Close()
 
-	return scanSubscriptions(rows)
+	return scanTrackers(rows)
 }
 
-func (r *SubscriptionRepoSQLite) Update(ctx context.Context, s repository.Subscription) (*repository.Subscription, error) {
-	const q = `UPDATE subscriptions
+func (r *TrackerRepoSQLite) Update(ctx context.Context, s repository.Tracker) (*repository.Tracker, error) {
+	const q = `UPDATE trackers
 		SET url = ?, prompt = ?, frequency = ?, timezone = ?, status = ?,
 		    next_run_at = CASE ?
 				WHEN 'Hourly'  THEN datetime('now', '+1 hour')
@@ -142,8 +145,8 @@ func (r *SubscriptionRepoSQLite) Update(ctx context.Context, s repository.Subscr
 	return r.getByID(ctx, s.ID)
 }
 
-func (r *SubscriptionRepoSQLite) Delete(ctx context.Context, id string, email string) error {
-	const q = `DELETE FROM subscriptions WHERE id = ? AND email = LOWER(?);`
+func (r *TrackerRepoSQLite) Delete(ctx context.Context, id string, email string) error {
+	const q = `DELETE FROM trackers WHERE id = ? AND email = LOWER(?);`
 
 	res, err := r.db.ExecContext(ctx, q, id, email)
 	if err != nil {
@@ -161,9 +164,9 @@ func (r *SubscriptionRepoSQLite) Delete(ctx context.Context, id string, email st
 	return nil
 }
 
-func (r *SubscriptionRepoSQLite) GetDue(ctx context.Context) ([]repository.Subscription, error) {
+func (r *TrackerRepoSQLite) GetDue(ctx context.Context) ([]repository.Tracker, error) {
 	const q = `SELECT id, email, url, prompt, frequency, timezone, status, next_run_at, last_run_at
-		FROM subscriptions
+		FROM trackers
 		WHERE next_run_at IS NOT NULL AND next_run_at <= datetime('now') AND status = 'Enabled';`
 
 	rows, err := r.db.QueryContext(ctx, q)
@@ -172,11 +175,11 @@ func (r *SubscriptionRepoSQLite) GetDue(ctx context.Context) ([]repository.Subsc
 	}
 	defer rows.Close()
 
-	return scanSubscriptions(rows)
+	return scanTrackers(rows)
 }
 
-func (r *SubscriptionRepoSQLite) MarkExecuted(ctx context.Context, id string) error {
-	const q = `UPDATE subscriptions
+func (r *TrackerRepoSQLite) MarkExecuted(ctx context.Context, id string) error {
+	const q = `UPDATE trackers
 		SET last_run_at = datetime('now'),
 			next_run_at = CASE frequency
 				WHEN 'Hourly'  THEN datetime('now', '+1 hour')
@@ -192,13 +195,13 @@ func (r *SubscriptionRepoSQLite) MarkExecuted(ctx context.Context, id string) er
 
 // ---- helpers ----
 
-func (r *SubscriptionRepoSQLite) getByID(ctx context.Context, id string) (*repository.Subscription, error) {
+func (r *TrackerRepoSQLite) getByID(ctx context.Context, id string) (*repository.Tracker, error) {
 	const q = `SELECT id, email, url, prompt, frequency, timezone, status, next_run_at, last_run_at
-		FROM subscriptions WHERE id = ?;`
+		FROM trackers WHERE id = ?;`
 
 	row := r.db.QueryRowContext(ctx, q, id)
 
-	var s repository.Subscription
+	var s repository.Tracker
 	var nextRun, lastRun sql.NullTime
 	if err := row.Scan(&s.ID, &s.Email, &s.URL, &s.Prompt, &s.Frequency, &s.TimeZone, &s.Status, &nextRun, &lastRun); err != nil {
 		return nil, err
@@ -213,10 +216,10 @@ func (r *SubscriptionRepoSQLite) getByID(ctx context.Context, id string) (*repos
 	return &s, nil
 }
 
-func scanSubscriptions(rows *sql.Rows) ([]repository.Subscription, error) {
-	var subs []repository.Subscription
+func scanTrackers(rows *sql.Rows) ([]repository.Tracker, error) {
+	var subs []repository.Tracker
 	for rows.Next() {
-		var s repository.Subscription
+		var s repository.Tracker
 		var nextRun, lastRun sql.NullTime
 		if err := rows.Scan(&s.ID, &s.Email, &s.URL, &s.Prompt, &s.Frequency, &s.TimeZone, &s.Status, &nextRun, &lastRun); err != nil {
 			return nil, err

@@ -39,7 +39,7 @@ func checkFrequencyPermission(premiumEmails []string, email string, frequency re
 	return nil
 }
 
-func validatePayload(payload repository.Subscription) error {
+func validatePayload(payload repository.Tracker) error {
 	if strings.TrimSpace(payload.URL) == "" {
 		return errors.New("url is required")
 	}
@@ -75,9 +75,9 @@ func validatePayload(payload repository.Subscription) error {
 	return nil
 }
 
-func CreateAddSubscriptionHandler(cfg *config.Config, repo repository.RepoSubscription) http.HandlerFunc {
+func CreateAddTrackerHandler(cfg *config.Config, repo repository.RepoTracker) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var req repository.Subscription
+		var req repository.Tracker
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			writeJSONError(w, "Invalid JSON", http.StatusBadRequest)
 			log.Println(err)
@@ -100,22 +100,22 @@ func CreateAddSubscriptionHandler(cfg *config.Config, repo repository.RepoSubscr
 
 		existing, err := repo.GetAllByEmail(r.Context(), email)
 		if err != nil {
-			writeJSONError(w, "failed to check subscription limit", http.StatusInternalServerError)
+			writeJSONError(w, "failed to check tracker limit", http.StatusInternalServerError)
 			log.Println(err)
 			return
 		}
 
 		isPremium := slices.Contains(cfg.PremiumEmails, email)
 		if !isPremium && len(existing) >= 1 {
-			writeJSONError(w, "free plan is limited to 1 subscription", http.StatusForbidden)
+			writeJSONError(w, "free plan is limited to 1 tracker", http.StatusForbidden)
 			return
 		}
 		if isPremium && len(existing) >= 10 {
-			writeJSONError(w, "premium plan is limited to 10 subscriptions", http.StatusForbidden)
+			writeJSONError(w, "premium plan is limited to 10 trackers", http.StatusForbidden)
 			return
 		}
 
-		sub, err := repo.Create(r.Context(), repository.Subscription{
+		sub, err := repo.Create(r.Context(), repository.Tracker{
 			Email:     email,
 			URL:       req.URL,
 			Prompt:    req.Prompt,
@@ -124,7 +124,7 @@ func CreateAddSubscriptionHandler(cfg *config.Config, repo repository.RepoSubscr
 			Status:    req.Status,
 		})
 		if err != nil {
-			writeJSONError(w, "failed to create subscription", http.StatusInternalServerError)
+			writeJSONError(w, "failed to create tracker", http.StatusInternalServerError)
 			log.Println(err)
 			return
 		}
@@ -134,13 +134,13 @@ func CreateAddSubscriptionHandler(cfg *config.Config, repo repository.RepoSubscr
 	}
 }
 
-func CreateGetAllSubscriptionHandler(cfg *config.Config, repo repository.RepoSubscription) http.HandlerFunc {
+func CreateGetAllTrackerHandler(cfg *config.Config, repo repository.RepoTracker) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		email := middleware.UserEmailFromContext(r.Context())
 
 		subs, err := repo.GetAllByEmail(r.Context(), email)
 		if err != nil {
-			writeJSONError(w, "failed to get subscriptions", http.StatusInternalServerError)
+			writeJSONError(w, "failed to get trackers", http.StatusInternalServerError)
 			log.Println(err)
 			return
 		}
@@ -150,15 +150,15 @@ func CreateGetAllSubscriptionHandler(cfg *config.Config, repo repository.RepoSub
 	}
 }
 
-func CreateUpdateSubscriptionHandler(cfg *config.Config, repo repository.RepoSubscription) http.HandlerFunc {
+func CreateUpdateTrackerHandler(cfg *config.Config, repo repository.RepoTracker) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		if id == "" {
-			writeJSONError(w, "missing subscription id", http.StatusBadRequest)
+			writeJSONError(w, "missing tracker id", http.StatusBadRequest)
 			return
 		}
 
-		var req repository.Subscription
+		var req repository.Tracker
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			writeJSONError(w, "Invalid JSON", http.StatusBadRequest)
 			log.Println(err)
@@ -179,7 +179,7 @@ func CreateUpdateSubscriptionHandler(cfg *config.Config, repo repository.RepoSub
 			return
 		}
 
-		sub, err := repo.Update(r.Context(), repository.Subscription{
+		sub, err := repo.Update(r.Context(), repository.Tracker{
 			ID:        id,
 			Email:     email,
 			URL:       req.URL,
@@ -193,7 +193,7 @@ func CreateUpdateSubscriptionHandler(cfg *config.Config, repo repository.RepoSub
 				writeJSONError(w, "forbidden", http.StatusForbidden)
 				return
 			}
-			writeJSONError(w, "failed to update subscription", http.StatusInternalServerError)
+			writeJSONError(w, "failed to update tracker", http.StatusInternalServerError)
 			log.Println(err)
 			return
 		}
@@ -203,11 +203,11 @@ func CreateUpdateSubscriptionHandler(cfg *config.Config, repo repository.RepoSub
 	}
 }
 
-func CreateDeleteSubscriptionHandler(cfg *config.Config, repo repository.RepoSubscription) http.HandlerFunc {
+func CreateDeleteTrackerHandler(cfg *config.Config, repo repository.RepoTracker) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		if id == "" {
-			writeJSONError(w, "missing subscription id", http.StatusBadRequest)
+			writeJSONError(w, "missing tracker id", http.StatusBadRequest)
 			return
 		}
 
@@ -218,7 +218,7 @@ func CreateDeleteSubscriptionHandler(cfg *config.Config, repo repository.RepoSub
 				writeJSONError(w, "forbidden", http.StatusForbidden)
 				return
 			}
-			writeJSONError(w, "failed to delete subscription", http.StatusInternalServerError)
+			writeJSONError(w, "failed to delete tracker", http.StatusInternalServerError)
 			log.Println(err)
 			return
 		}

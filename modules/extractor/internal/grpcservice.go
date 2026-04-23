@@ -11,20 +11,35 @@ import (
 	"github.com/PuerkitoBio/goquery"
 	"github.com/chromedp/chromedp"
 	"github.com/mankhn/zettrack/modules/extractor/config"
+	"github.com/mankhn/zettrack/modules/extractor/internal/specialcases"
+	"github.com/mankhn/zettrack/modules/extractor/internal/specialcases/reddit"
 	pb "github.com/mankhn/zettrack/modules/extractor/proto/gen"
 	"golang.org/x/net/html"
 )
 
 type GRPCServer struct {
 	pb.UnimplementedExtractorServiceServer
-	chromePath string
+	chromePath      string
+	redditExtractor *reddit.APIExtractor
 }
 
 func NewGRPCServer(cfg *config.Config) *GRPCServer {
-	return &GRPCServer{chromePath: cfg.ChromePath}
+	return &GRPCServer{
+		chromePath:      cfg.ChromePath,
+		redditExtractor: reddit.NewAPIExtractor(),
+	}
 }
 
 func (s *GRPCServer) Extract(ctx context.Context, request *pb.ExtractRequest) (*pb.ExtractResponse, error) {
+	if specialcases.IsRedditURL(request.Url) {
+		htmlContent, err := s.redditExtractor.Extract(ctx, request.Url)
+		if err != nil {
+			log.Printf("Extract error: reddit api extraction failed: %v", err)
+			return nil, fmt.Errorf("failed to extract reddit content: %w", err)
+		}
+		return &pb.ExtractResponse{Html: htmlContent}, nil
+	}
+
 	var htmlContent string
 
 	// Create a chromedp allocator that works with chromium-browser as well as google-chrome

@@ -40,33 +40,26 @@ func (s *GRPCServer) Extract(ctx context.Context, request *pb.ExtractRequest) (*
 		return &pb.ExtractResponse{Html: htmlContent}, nil
 	}
 
-	var htmlContent string
-
-	// Create a chromedp allocator that works with chromium-browser as well as google-chrome
-	allocOpts := append(chromedp.DefaultExecAllocatorOptions[:],
-		chromedp.NoSandbox,
-		chromedp.Flag("disable-gpu", true),
-		chromedp.Flag("headless", true),
-	)
-	if s.chromePath != "" {
-		allocOpts = append(allocOpts, chromedp.ExecPath(s.chromePath))
-	}
-	allocCtx, allocCancel := chromedp.NewExecAllocator(ctx, allocOpts...)
-	defer allocCancel()
-
-	// Create a chromedp browser context (the gRPC ctx is not a chromedp context)
-	chromeCtx, cancel := chromedp.NewContext(allocCtx)
-	defer cancel()
-
-	err := chromedp.Run(chromeCtx,
-		chromedp.Navigate(request.Url),
-		chromedp.WaitReady("body"),
-		chromedp.Sleep(5*time.Second),
-		chromedp.OuterHTML("html", &htmlContent),
-	)
+	htmlContent, err := s.fetchWithChrome(ctx, request.Url, 5*time.Second)
 	if err != nil {
 		log.Printf("Extract error: failed to extract HTML: %v", err)
 		return nil, fmt.Errorf("failed to extract HTML: %w", err)
+	}
+
+	// If the response looks like a Cloudflare interstitial, give the browser
+	// more time to solve the JS challenge and try once more.
+	if specialcases.IsCloudflareChallenge(htmlContent) {
+		log.Printf("Extract: cloudflare challenge detected for %s, retrying with longer wait", request.Url)
+		retried, retryErr := s.fetchWithChrome(ctx, request.Url, 20*time.Second)
+		if retryErr != nil {
+			log.Printf("Extract error: cloudflare retry failed: %v", retryErr)
+			return nil, fmt.Errorf("failed to bypass cloudflare challenge: %w", retryErr)
+		}
+		if specialcases.IsCloudflareChallenge(retried) {
+			log.Printf("Extract error: cloudflare challenge still present after retry for %s", request.Url)
+			return nil, fmt.Errorf("cloudflare challenge could not be bypassed for %s", request.Url)
+		}
+		htmlContent = retried
 	}
 
 	cleaned, err := cleanupHTML(htmlContent)
@@ -78,6 +71,55 @@ func (s *GRPCServer) Extract(ctx context.Context, request *pb.ExtractRequest) (*
 	return &pb.ExtractResponse{
 		Html: cleaned,
 	}, nil
+}
+
+// stealthUserAgent is a recent desktop Chrome UA string. Used to override the
+// default headless UA so target sites (and bot-protection layers like
+// Cloudflare) are less likely to flag the request as automated.
+const stealthUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) " +
+	"AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+
+// fetchWithChrome navigates to rawURL with a chromedp browser configured with
+// stealth-ish flags (real-looking UA, no automation banner, realistic viewport)
+// and returns the rendered outer HTML. settleWait is how long to sleep after
+// the body is ready, to let JS challenges / lazy content resolve.
+func (s *GRPCServer) fetchWithChrome(ctx context.Context, rawURL string, settleWait time.Duration) (string, error) {
+	allocOpts := append(chromedp.DefaultExecAllocatorOptions[:],
+		chromedp.NoSandbox,
+		chromedp.Flag("headless", true),
+		chromedp.Flag("disable-gpu", true),
+		// Reduce automation fingerprints that bot-protection layers look for.
+		chromedp.Flag("disable-blink-features", "AutomationControlled"),
+		chromedp.Flag("excludeSwitches", "enable-automation"),
+		chromedp.Flag("disable-features", "IsolateOrigins,site-per-process,AutomationControlled"),
+		chromedp.Flag("enable-automation", false),
+		chromedp.Flag("no-first-run", true),
+		chromedp.Flag("no-default-browser-check", true),
+		chromedp.Flag("lang", "en-US,en"),
+		chromedp.WindowSize(1920, 1080),
+		chromedp.UserAgent(stealthUserAgent),
+	)
+	if s.chromePath != "" {
+		allocOpts = append(allocOpts, chromedp.ExecPath(s.chromePath))
+	}
+
+	allocCtx, allocCancel := chromedp.NewExecAllocator(ctx, allocOpts...)
+	defer allocCancel()
+
+	chromeCtx, cancel := chromedp.NewContext(allocCtx)
+	defer cancel()
+
+	var htmlContent string
+	err := chromedp.Run(chromeCtx,
+		chromedp.Navigate(rawURL),
+		chromedp.WaitReady("body"),
+		chromedp.Sleep(settleWait),
+		chromedp.OuterHTML("html", &htmlContent),
+	)
+	if err != nil {
+		return "", err
+	}
+	return htmlContent, nil
 }
 
 func cleanupHTML(raw string) (string, error) {

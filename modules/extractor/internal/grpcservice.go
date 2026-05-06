@@ -14,7 +14,6 @@ import (
 	"github.com/PuerkitoBio/goquery"
 	"github.com/chromedp/chromedp"
 	"github.com/mankhn/zettrack/modules/extractor/config"
-	"github.com/mankhn/zettrack/modules/extractor/internal/specialcases"
 	pb "github.com/mankhn/zettrack/modules/extractor/proto/gen"
 	"golang.org/x/net/html"
 )
@@ -43,14 +42,14 @@ func (s *GRPCServer) Extract(ctx context.Context, request *pb.ExtractRequest) (*
 
 	// If the response looks like a Cloudflare interstitial, give the browser
 	// more time to solve the JS challenge and try once more.
-	if specialcases.IsCloudflareChallenge(htmlContent) {
+	if IsCloudflareChallenge(htmlContent) {
 		log.Printf("Extract: cloudflare challenge detected for %s, retrying with longer wait", request.Url)
 		retried, retryErr := s.fetchWithChrome(ctx, request.Url, 20*time.Second)
 		if retryErr != nil {
 			log.Printf("Extract error: cloudflare retry failed: %v", retryErr)
 			return nil, fmt.Errorf("failed to bypass cloudflare challenge: %w", retryErr)
 		}
-		if specialcases.IsCloudflareChallenge(retried) {
+		if IsCloudflareChallenge(retried) {
 			// chromedp failed both attempts — fall back to FlareSolverr.
 			log.Printf("Extract: falling back to FlareSolverr for %s", request.Url)
 			solved, fsErr := s.fetchWithFlareSolverr(ctx, request.Url)
@@ -62,6 +61,18 @@ func (s *GRPCServer) Extract(ctx context.Context, request *pb.ExtractRequest) (*
 		} else {
 			htmlContent = retried
 		}
+	}
+
+	// Reddit serves a human-verification challenge to headless browsers.
+	// Bypass it by fetching the same URL via Reddit's public JSON API.
+	if IsRedditURL(request.Url) && IsRedditChallenge(htmlContent) {
+		log.Printf("Extract: Reddit challenge detected for %s, falling back to JSON API", request.Url)
+		jsonHTML, redditErr := s.fetchRedditJSON(ctx, request.Url)
+		if redditErr != nil {
+			log.Printf("Extract error: Reddit JSON API failed: %v", redditErr)
+			return nil, fmt.Errorf("reddit challenge could not be bypassed for %s: %w", request.Url, redditErr)
+		}
+		htmlContent = jsonHTML
 	}
 
 	cleaned, err := cleanupHTML(htmlContent)

@@ -1,4 +1,4 @@
-package specialcases
+package extractor
 
 import (
 	"net/url"
@@ -54,6 +54,29 @@ func IsCloudflareChallenge(htmlContent string) bool {
 		return true
 	}
 
+	return false
+}
+
+// redditChallengeMarkers are substrings that identify Reddit's human-verification
+// challenge page. This is Reddit's own bot protection, separate from Cloudflare.
+var redditChallengeMarkers = []string{
+	"prove your humanity",
+	"complete the challenge below",
+	"not for bots",
+}
+
+// IsRedditChallenge returns true if the HTML is Reddit's human-verification
+// challenge instead of real post/listing content.
+func IsRedditChallenge(htmlContent string) bool {
+	if htmlContent == "" {
+		return false
+	}
+	lower := strings.ToLower(htmlContent)
+	for _, m := range redditChallengeMarkers {
+		if strings.Contains(lower, m) {
+			return true
+		}
+	}
 	return false
 }
 

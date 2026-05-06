@@ -117,9 +117,13 @@ func (a *App) processDue(ctx context.Context) {
 				return
 			}
 
-			resp, err := a.extractor.Extract(ctx, &extractorv1.ExtractRequest{
+			// Use a per-tracker timeout so one slow/failed site cannot block
+			// or cascade failures to the remaining trackers in the batch.
+			extractCtx, extractCancel := context.WithTimeout(ctx, 5*time.Minute)
+			resp, err := a.extractor.Extract(extractCtx, &extractorv1.ExtractRequest{
 				Url: sub.URL,
 			})
+			extractCancel()
 			if err != nil {
 				log.Printf("[extract] sub %s failed: %v", sub.ID, err)
 				if merr := a.repo.MarkExecuted(ctx, sub.ID); merr != nil {

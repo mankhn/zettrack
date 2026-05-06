@@ -12,34 +12,22 @@ import (
 	"github.com/chromedp/chromedp"
 	"github.com/mankhn/zettrack/modules/extractor/config"
 	"github.com/mankhn/zettrack/modules/extractor/internal/specialcases"
-	"github.com/mankhn/zettrack/modules/extractor/internal/specialcases/reddit"
 	pb "github.com/mankhn/zettrack/modules/extractor/proto/gen"
 	"golang.org/x/net/html"
 )
 
 type GRPCServer struct {
 	pb.UnimplementedExtractorServiceServer
-	chromePath      string
-	redditExtractor *reddit.APIExtractor
+	chromePath string
 }
 
 func NewGRPCServer(cfg *config.Config) *GRPCServer {
 	return &GRPCServer{
-		chromePath:      cfg.ChromePath,
-		redditExtractor: reddit.NewAPIExtractor(),
+		chromePath: cfg.ChromePath,
 	}
 }
 
 func (s *GRPCServer) Extract(ctx context.Context, request *pb.ExtractRequest) (*pb.ExtractResponse, error) {
-	if specialcases.IsRedditURL(request.Url) {
-		htmlContent, err := s.redditExtractor.Extract(ctx, request.Url)
-		if err != nil {
-			log.Printf("Extract error: reddit api extraction failed: %v", err)
-			return nil, fmt.Errorf("failed to extract reddit content: %w", err)
-		}
-		return &pb.ExtractResponse{Html: htmlContent}, nil
-	}
-
 	htmlContent, err := s.fetchWithChrome(ctx, request.Url, 5*time.Second)
 	if err != nil {
 		log.Printf("Extract error: failed to extract HTML: %v", err)
@@ -84,6 +72,13 @@ const stealthUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) " +
 // and returns the rendered outer HTML. settleWait is how long to sleep after
 // the body is ready, to let JS challenges / lazy content resolve.
 func (s *GRPCServer) fetchWithChrome(ctx context.Context, rawURL string, settleWait time.Duration) (string, error) {
+	// Hard cap on the entire Chrome operation (navigation + settle + margin).
+	// Without this, a hung page blocks the gRPC server goroutine indefinitely
+	// and can exhaust resources, crashing the server and failing all other callers.
+	var cancel context.CancelFunc
+	ctx, cancel = context.WithTimeout(ctx, settleWait+60*time.Second)
+	defer cancel()
+
 	allocOpts := append(chromedp.DefaultExecAllocatorOptions[:],
 		chromedp.NoSandbox,
 		chromedp.Flag("headless", true),

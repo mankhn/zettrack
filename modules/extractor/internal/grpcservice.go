@@ -1,9 +1,12 @@
 package extractor
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"log"
+	"net/http"
 	"regexp"
 	"strings"
 	"time"
@@ -18,12 +21,16 @@ import (
 
 type GRPCServer struct {
 	pb.UnimplementedExtractorServiceServer
-	chromePath string
+	chromePath      string
+	flareSolverrURL string
+	httpClient      *http.Client
 }
 
 func NewGRPCServer(cfg *config.Config) *GRPCServer {
 	return &GRPCServer{
-		chromePath: cfg.ChromePath,
+		chromePath:      cfg.ChromePath,
+		flareSolverrURL: cfg.FlareSolverrURL,
+		httpClient:      &http.Client{Timeout: 90 * time.Second},
 	}
 }
 
@@ -44,10 +51,17 @@ func (s *GRPCServer) Extract(ctx context.Context, request *pb.ExtractRequest) (*
 			return nil, fmt.Errorf("failed to bypass cloudflare challenge: %w", retryErr)
 		}
 		if specialcases.IsCloudflareChallenge(retried) {
-			log.Printf("Extract error: cloudflare challenge still present after retry for %s", request.Url)
-			return nil, fmt.Errorf("cloudflare challenge could not be bypassed for %s", request.Url)
+			// chromedp failed both attempts — fall back to FlareSolverr.
+			log.Printf("Extract: falling back to FlareSolverr for %s", request.Url)
+			solved, fsErr := s.fetchWithFlareSolverr(ctx, request.Url)
+			if fsErr != nil {
+				log.Printf("Extract error: FlareSolverr failed: %v", fsErr)
+				return nil, fmt.Errorf("cloudflare challenge could not be bypassed for %s: %w", request.Url, fsErr)
+			}
+			htmlContent = solved
+		} else {
+			htmlContent = retried
 		}
-		htmlContent = retried
 	}
 
 	cleaned, err := cleanupHTML(htmlContent)
@@ -61,11 +75,104 @@ func (s *GRPCServer) Extract(ctx context.Context, request *pb.ExtractRequest) (*
 	}, nil
 }
 
+// fetchWithFlareSolverr sends the URL to a running FlareSolverr instance and
+// returns the solved HTML. FlareSolverr runs its own Puppeteer+stealth browser
+// that can solve Cloudflare JS challenges and Turnstile interstitials.
+func (s *GRPCServer) fetchWithFlareSolverr(ctx context.Context, rawURL string) (string, error) {
+	type fsRequest struct {
+		Cmd        string `json:"cmd"`
+		URL        string `json:"url"`
+		MaxTimeout int    `json:"maxTimeout"`
+	}
+	type fsCookie struct {
+		Name  string `json:"name"`
+		Value string `json:"value"`
+	}
+	type fsSolution struct {
+		Response string     `json:"response"`
+		Cookies  []fsCookie `json:"cookies"`
+	}
+	type fsResponse struct {
+		Status   string     `json:"status"`
+		Message  string     `json:"message"`
+		Solution fsSolution `json:"solution"`
+	}
+
+	body, err := json.Marshal(fsRequest{
+		Cmd:        "request.get",
+		URL:        rawURL,
+		MaxTimeout: 60000,
+	})
+	if err != nil {
+		return "", fmt.Errorf("flaresolverr: marshal request: %w", err)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.flareSolverrURL+"/v1", bytes.NewReader(body))
+	if err != nil {
+		return "", fmt.Errorf("flaresolverr: build request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := s.httpClient.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("flaresolverr: HTTP POST: %w", err)
+	}
+	defer resp.Body.Close()
+
+	var fsResp fsResponse
+	if err := json.NewDecoder(resp.Body).Decode(&fsResp); err != nil {
+		return "", fmt.Errorf("flaresolverr: decode response: %w", err)
+	}
+	if fsResp.Status != "ok" {
+		return "", fmt.Errorf("flaresolverr: status=%s message=%s", fsResp.Status, fsResp.Message)
+	}
+	if fsResp.Solution.Response == "" {
+		return "", fmt.Errorf("flaresolverr: empty response body")
+	}
+	return fsResp.Solution.Response, nil
+}
+
 // stealthUserAgent is a recent desktop Chrome UA string. Used to override the
 // default headless UA so target sites (and bot-protection layers like
 // Cloudflare) are less likely to flag the request as automated.
 const stealthUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) " +
 	"AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+
+// stealthScript masks the most common automation fingerprints that Cloudflare
+// and other bot-detection layers probe via JavaScript.
+const stealthScript = `
+(function () {
+  // Hide the webdriver flag — the single most reliable bot signal.
+  Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
+
+  // Restore the window.chrome object that headless Chrome strips out.
+  if (!window.chrome) {
+    window.chrome = { runtime: {} };
+  }
+
+  // Prevent CDP leak via navigator.permissions.query({ name: 'notifications' }).
+  const origQuery = window.navigator.permissions.query.bind(window.navigator.permissions);
+  window.navigator.permissions.query = (params) =>
+    params.name === 'notifications'
+      ? Promise.resolve({ state: Notification.permission })
+      : origQuery(params);
+
+  // Fake a non-empty plugin list (headless has none by default).
+  Object.defineProperty(navigator, 'plugins', {
+    get: () => [1, 2, 3, 4, 5],
+  });
+
+  // Fake supported MIME types.
+  Object.defineProperty(navigator, 'mimeTypes', {
+    get: () => [{ type: 'application/pdf' }],
+  });
+
+  // Non-headless Chrome reports a real language list.
+  Object.defineProperty(navigator, 'languages', {
+    get: () => ['en-US', 'en'],
+  });
+})();
+`
 
 // fetchWithChrome navigates to rawURL with a chromedp browser configured with
 // stealth-ish flags (real-looking UA, no automation banner, realistic viewport)
@@ -106,7 +213,15 @@ func (s *GRPCServer) fetchWithChrome(ctx context.Context, rawURL string, settleW
 
 	var htmlContent string
 	err := chromedp.Run(chromeCtx,
+		// Inject stealth overrides before the page loads any JS.
+		chromedp.ActionFunc(func(ctx context.Context) error {
+			return chromedp.Evaluate(stealthScript, nil).Do(ctx)
+		}),
 		chromedp.Navigate(rawURL),
+		// Re-apply stealth overrides after navigation (Cloudflare checks on DOMContentLoaded).
+		chromedp.ActionFunc(func(ctx context.Context) error {
+			return chromedp.Evaluate(stealthScript, nil).Do(ctx)
+		}),
 		chromedp.WaitReady("body"),
 		chromedp.Sleep(settleWait),
 		chromedp.OuterHTML("html", &htmlContent),

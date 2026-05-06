@@ -7,8 +7,9 @@ import (
 )
 
 type Config struct {
-	Port       int    `envconfig:"PORT" default:"50052"`
-	ChromePath string `envconfig:"CHROME_PATH" default:""`
+	Port            int    `envconfig:"PORT" default:"50052"`
+	ChromePath      string `envconfig:"CHROME_PATH" default:""`
+	FlareSolverrURL string `envconfig:"FLARESOLVERR_URL" default:"http://localhost:8191"`
 }
 
 func Load() *Config {

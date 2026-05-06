@@ -13,7 +13,7 @@ type Config struct {
 	MailServerUrl      string        `envconfig:"MAIL_SERVER_URL" required:"true"`
 	PromptServerUrl    string        `envconfig:"PROMPT_SERVER_URL" required:"true"`
 	ExtractorServerUrl string        `envconfig:"EXTRACTOR_SERVER_URL" required:"true"`
-	TickInterval       time.Duration `envconfig:"TICK_INTERVAL" default:"1m"`
+	TickInterval       time.Duration `envconfig:"TICK_INTERVAL" default:"10m"`
 }
 
 func Load() *Config {

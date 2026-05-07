@@ -74,13 +74,6 @@ func migrate(ctx context.Context, db *sql.DB) error {
 	);
 	CREATE INDEX IF NOT EXISTS idx_trackers_email ON trackers(email);
 	`
-	// Add columns to existing databases that predate them.
-	_, _ = db.ExecContext(ctx, `ALTER TABLE trackers ADD COLUMN updated_at DATETIME;`)
-	_, _ = db.ExecContext(ctx, `ALTER TABLE trackers ADD COLUMN created_at DATETIME;`)
-	_, _ = db.ExecContext(ctx, `UPDATE trackers SET created_at = datetime('now') WHERE created_at IS NULL;`)
-	// SQLite does not support ALTER COLUMN; this is a no-op on existing engines
-	// but documents intent — data integrity is guaranteed by the backfill above.
-	_, _ = db.ExecContext(ctx, `ALTER TABLE trackers ALTER COLUMN created_at SET NOT NULL;`)
 
 	_, err := db.ExecContext(ctx, ddl)
 	return err

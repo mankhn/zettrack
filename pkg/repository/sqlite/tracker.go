@@ -68,10 +68,15 @@ func migrate(ctx context.Context, db *sql.DB) error {
 		timezone  TEXT,
 		status    TEXT NOT NULL DEFAULT 'Enabled',
 		next_run_at DATETIME,
-		last_run_at DATETIME
+		last_run_at DATETIME,
+		updated_at  DATETIME,
+		created_at  DATETIME NOT NULL DEFAULT (datetime('now'))
 	);
 	CREATE INDEX IF NOT EXISTS idx_trackers_email ON trackers(email);
 	`
+	// Add columns to existing databases that predate them.
+	_, _ = db.ExecContext(ctx, `ALTER TABLE trackers ADD COLUMN updated_at DATETIME;`)
+	_, _ = db.ExecContext(ctx, `ALTER TABLE trackers ADD COLUMN created_at DATETIME NOT NULL DEFAULT (datetime('now'));`)
 	_, err := db.ExecContext(ctx, ddl)
 	return err
 }
@@ -82,14 +87,15 @@ func (r *TrackerRepoSQLite) Close() error {
 }
 
 func (r *TrackerRepoSQLite) Create(ctx context.Context, s repository.Tracker) (*repository.Tracker, error) {
-	const q = `INSERT INTO trackers(email, url, prompt, frequency, timezone, status, next_run_at)
+	const q = `INSERT INTO trackers(email, url, prompt, frequency, timezone, status, next_run_at, created_at)
 		VALUES (LOWER(?), ?, ?, ?, ?, ?,
 			CASE ?
 				WHEN 'Hourly'  THEN datetime('now', '+1 hour')
 				WHEN 'Daily'   THEN datetime('now', '+1 day')
 				WHEN 'Weekly'  THEN datetime('now', '+7 days')
 				WHEN 'Monthly' THEN datetime('now', '+1 month')
-			END
+			END,
+			datetime('now')
 		);`
 
 	res, err := r.db.ExecContext(ctx, q, s.Email, s.URL, s.Prompt, s.Frequency, s.TimeZone, s.Status, s.Frequency)
@@ -106,8 +112,9 @@ func (r *TrackerRepoSQLite) Create(ctx context.Context, s repository.Tracker) (*
 }
 
 func (r *TrackerRepoSQLite) GetAllByEmail(ctx context.Context, email string) ([]repository.Tracker, error) {
-	const q = `SELECT id, email, url, prompt, frequency, timezone, status, next_run_at, last_run_at
-		FROM trackers WHERE email = LOWER(?);`
+	const q = `SELECT id, email, url, prompt, frequency, timezone, status, next_run_at, last_run_at, updated_at, created_at
+		FROM trackers WHERE email = LOWER(?)
+		ORDER BY (status = 'Enabled') DESC, updated_at DESC;`
 
 	rows, err := r.db.QueryContext(ctx, q, email)
 	if err != nil {
@@ -121,6 +128,7 @@ func (r *TrackerRepoSQLite) GetAllByEmail(ctx context.Context, email string) ([]
 func (r *TrackerRepoSQLite) Update(ctx context.Context, s repository.Tracker) (*repository.Tracker, error) {
 	const q = `UPDATE trackers
 		SET url = ?, prompt = ?, frequency = ?, timezone = ?, status = ?,
+		    updated_at = datetime('now'),
 		    next_run_at = CASE ?
 				WHEN 'Hourly'  THEN datetime('now', '+1 hour')
 				WHEN 'Daily'   THEN datetime('now', '+1 day')
@@ -165,7 +173,7 @@ func (r *TrackerRepoSQLite) Delete(ctx context.Context, id string, email string)
 }
 
 func (r *TrackerRepoSQLite) GetDue(ctx context.Context) ([]repository.Tracker, error) {
-	const q = `SELECT id, email, url, prompt, frequency, timezone, status, next_run_at, last_run_at
+	const q = `SELECT id, email, url, prompt, frequency, timezone, status, next_run_at, last_run_at, updated_at, created_at
 		FROM trackers
 		WHERE next_run_at IS NOT NULL AND next_run_at <= datetime('now') AND status = 'Enabled';`
 
@@ -196,14 +204,14 @@ func (r *TrackerRepoSQLite) MarkExecuted(ctx context.Context, id string) error {
 // ---- helpers ----
 
 func (r *TrackerRepoSQLite) getByID(ctx context.Context, id string) (*repository.Tracker, error) {
-	const q = `SELECT id, email, url, prompt, frequency, timezone, status, next_run_at, last_run_at
+	const q = `SELECT id, email, url, prompt, frequency, timezone, status, next_run_at, last_run_at, updated_at, created_at
 		FROM trackers WHERE id = ?;`
 
 	row := r.db.QueryRowContext(ctx, q, id)
 
 	var s repository.Tracker
-	var nextRun, lastRun sql.NullTime
-	if err := row.Scan(&s.ID, &s.Email, &s.URL, &s.Prompt, &s.Frequency, &s.TimeZone, &s.Status, &nextRun, &lastRun); err != nil {
+	var nextRun, lastRun, updatedAt, createdAt sql.NullTime
+	if err := row.Scan(&s.ID, &s.Email, &s.URL, &s.Prompt, &s.Frequency, &s.TimeZone, &s.Status, &nextRun, &lastRun, &updatedAt, &createdAt); err != nil {
 		return nil, err
 	}
 	if nextRun.Valid {
@@ -211,6 +219,12 @@ func (r *TrackerRepoSQLite) getByID(ctx context.Context, id string) (*repository
 	}
 	if lastRun.Valid {
 		s.LastRunAt = &lastRun.Time
+	}
+	if updatedAt.Valid {
+		s.UpdatedAt = &updatedAt.Time
+	}
+	if createdAt.Valid {
+		s.CreatedAt = &createdAt.Time
 	}
 
 	return &s, nil
@@ -220,8 +234,8 @@ func scanTrackers(rows *sql.Rows) ([]repository.Tracker, error) {
 	var subs []repository.Tracker
 	for rows.Next() {
 		var s repository.Tracker
-		var nextRun, lastRun sql.NullTime
-		if err := rows.Scan(&s.ID, &s.Email, &s.URL, &s.Prompt, &s.Frequency, &s.TimeZone, &s.Status, &nextRun, &lastRun); err != nil {
+		var nextRun, lastRun, updatedAt, createdAt sql.NullTime
+		if err := rows.Scan(&s.ID, &s.Email, &s.URL, &s.Prompt, &s.Frequency, &s.TimeZone, &s.Status, &nextRun, &lastRun, &updatedAt, &createdAt); err != nil {
 			return nil, err
 		}
 		if nextRun.Valid {
@@ -229,6 +243,12 @@ func scanTrackers(rows *sql.Rows) ([]repository.Tracker, error) {
 		}
 		if lastRun.Valid {
 			s.LastRunAt = &lastRun.Time
+		}
+		if updatedAt.Valid {
+			s.UpdatedAt = &updatedAt.Time
+		}
+		if createdAt.Valid {
+			s.CreatedAt = &createdAt.Time
 		}
 		subs = append(subs, s)
 	}

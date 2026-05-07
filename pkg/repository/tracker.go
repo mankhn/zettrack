@@ -34,6 +34,8 @@ type Tracker struct {
 	Status    Status
 	NextRunAt *time.Time
 	LastRunAt *time.Time
+	UpdatedAt *time.Time
+	CreatedAt *time.Time
 }
 
 type RepoTracker interface {
